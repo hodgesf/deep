@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proposal explainer · index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <div class="meta">
+      <span class="now-tag">CURRENT</span>standard practice &nbsp;·&nbsp;
+      <span class="new-tag">PROPOSED</span>this work &nbsp;·&nbsp;
+      <span class="disk-tag">CACHE</span>persists to disk
+    </div>
+    <h1>Proposal · technical deep-dives</h1>
+    <p>
+      One detailed document per innovation. Each shows step-by-step mechanics — inputs,
+      operations, outputs, what gets cached to disk — with diagrams. Reader assumed familiar
+      with GNNs, attention, KL divergence, training loops.
+    </p>
+  </div>
+</header>
+
+<section style="padding: 2rem 0;">
+  <div class="container">
+    <h2 style="margin-bottom: 0.4rem;">Project tracking</h2>
+    <p style="color: var(--ink-2); margin-bottom: 1rem; max-width: 70ch;">An ordered checklist of every implementation step for the NLP project — pathway-supervised baseline. State persists in your browser.</p>
+
+    <div class="card-grid">
+      <a class="card" href="todo.html">
+        <div class="num">TODO</div>
+        <h3>Implementation checklist</h3>
+        <p>53 ordered items grouped into 6 sections (data, baseline, bottleneck, L_path, evaluation, write-up). Check off as you go — saved automatically in localStorage.</p>
+        <span class="tag">interactive · 53 items</span>
+      </a>
+    </div>
+
+    <h2 style="margin: 2rem 0 0.4rem;">Pipeline</h2>
+    <p style="color: var(--ink-2); margin-bottom: 1rem; max-width: 70ch;">The training loop, end to end. 12 current steps, 14 proposed steps. Cache I/O explicit.</p>
+
+    <div class="card-grid">
+      <a class="card" href="pipeline.html">
+        <div class="num">PIPELINE</div>
+        <h3>Training pipeline · current vs proposed</h3>
+        <p>Both training loops in mechanical detail. Where data moves, where it's cached, how gradient flows, where the second forward pass happens.</p>
+        <span class="tag">12 + 14 steps</span>
+      </a>
+    </div>
+
+    <h2 style="margin: 2rem 0 0.4rem;">Per-section deep dives</h2>
+    <p style="color: var(--ink-2); margin-bottom: 1rem; max-width: 70ch;">Each section of the proposal, in mechanical detail. Click into any one.</p>
+
+    <div class="card-grid">
+      <a class="card" href="candidate_space.html">
+        <div class="num">§ 1</div>
+        <h3>Mediator candidate space</h3>
+        <p>How $\Pi(g,p)$ and $\mathcal{M}_0(g,p)$ are constructed from raw pathway databases and the KG. The hierarchical structure that constrains what mediators can be.</p>
+        <span class="tag">offline preprocessing · 12 steps</span>
+      </a>
+
+      <a class="card" href="attention.html">
+        <div class="num">§ 2</div>
+        <h3>Attention mechanism</h3>
+        <p>Sparsemax algorithm derived step by step. Comparison to softmax. Top-k truncation. Geometric interpretation as projection onto the simplex.</p>
+        <span class="tag">algorithm · 6 steps</span>
+      </a>
+
+      <a class="card" href="pathway_supervision.html">
+        <div class="num">§ 3</div>
+        <h3>Pathway supervision (L_path)</h3>
+        <p>How pathway co-membership becomes a multi-label cross-entropy target on attention. Marginalization across pathway/protein levels.</p>
+        <span class="tag">loss term · 6 steps</span>
+      </a>
+
+      <a class="card" href="counterfactual.html">
+        <div class="num">§ 4</div>
+        <h3>Counterfactual loss (L_cf)</h3>
+        <p>The two-forward-pass mechanism. Edge masking. Detach. Hinge margin. Where gradient flows and where it does not.</p>
+        <span class="tag">loss term · 10 steps</span>
+      </a>
+
+      <a class="card" href="environments.html">
+        <div class="num">§ 5</div>
+        <h3>Environment construction</h3>
+        <p>How the 6 source-held-out environments + 10 bootstrap environments are built and rotated through during training. Per-env caching strategy.</p>
+        <span class="tag">offline + per-step · 9 steps</span>
+      </a>
+
+      <a class="card" href="explanation_invariance.html">
+        <div class="num">§ 6</div>
+        <h3>Explanation invariance (L_inv)</h3>
+        <p>Cross-environment KL divergence on the attention distributions. How forward passes on different envs produce comparable α distributions.</p>
+        <span class="tag">loss term · 6 steps</span>
+      </a>
+
+      <a class="card" href="vrex.html">
+        <div class="num">§ 7</div>
+        <h3>V-REx prediction invariance (L_vrex)</h3>
+        <p>The Krueger et al. 2021 risk-variance penalty. How it differs from full IRMv1 and from ERM.</p>
+        <span class="tag">loss term · 5 steps</span>
+      </a>
+
+      <a class="card" href="strict_bottleneck.html">
+        <div class="num">§ 8</div>
+        <h3>Strict bottleneck (β = 0)</h3>
+        <p>What the residual / direct-path term does. Why $\beta = 0$ makes the CF check meaningful by construction. Strict vs relaxed ablation arms.</p>
+        <span class="tag">architecture · 5 steps</span>
+      </a>
+
+      <a class="card" href="identifiability.html">
+        <div class="num">§ 9</div>
+        <h3>Identifiability funnel</h3>
+        <p>How the three constraints (containment, sparsity + CF, invariance) compound to shrink the search space from 989K nodes to 1–3 surviving sets.</p>
+        <span class="tag">synthesis · 5 stages</span>
+      </a>
+
+      <a class="card" href="six_loss.html">
+        <div class="num">§ 10</div>
+        <h3>Six-term loss · all together</h3>
+        <p>Each loss term recapped with what it does, what it touches, what it costs. Annealing schedule.</p>
+        <span class="tag">recap · 6 terms</span>
+      </a>
+    </div>
+
+    <h2 style="margin: 2rem 0 0.4rem;">Reference</h2>
+    <div class="card-grid">
+      <a class="card" href="proposal_explainer.html">
+        <div class="num">SUMMARY</div>
+        <h3>Side-by-side comparison overview</h3>
+        <p>The 10-panel summary document — quick at-a-glance current-vs-proposed for each innovation. Use this as a quick orientation; use the per-section files for depth.</p>
+        <span class="tag">overview</span>
+      </a>
+      <a class="card" href="proposal.md">
+        <div class="num">SOURCE</div>
+        <h3>proposal.md</h3>
+        <p>The original markdown source.</p>
+        <span class="tag">markdown</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    Static site · deploys to GitHub Pages · 11 deep-dive HTML files + interactive todo + summary
+  </div>
+</footer>
+
+</body>
+</html>

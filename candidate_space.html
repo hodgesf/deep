@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§ 1 Mediator candidate space — step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <nav class="crumbs"><a href="index.html">index</a><span class="sep">›</span> § 1 candidate space</nav>
+    <div class="meta"><span class="now-tag">CURRENT</span>flat reachability bag &nbsp;·&nbsp;<span class="new-tag">PROPOSED</span>hierarchical pathway → protein</div>
+    <h1>§ 1 · Mediator candidate space — step by step</h1>
+    <p>How the set of nodes the model is even <em>allowed</em> to call a mediator gets built. The proposal's first big architectural commitment: rather than a flat bag of all reachable nodes, the model sees a hierarchical structure (pathways grouping proteins) computed offline from curated databases.</p>
+  </div>
+</header>
+
+<!-- ── Current ── -->
+<section class="phase-banner now"><div class="container"><div class="lbl">CURRENT</div><h2>Flat reachability bag — 3 steps</h2></div></section>
+
+<section class="step now" id="f1">
+  <div class="container">
+    <div class="step-head"><span class="step-num">F1</span><h3>K-hop forward BFS from g</h3><span class="tag">graph traversal</span></div>
+    <p class="step-summary">Breadth-first search outward from gene $g$. Collect every node reachable within $K$ hops following any edge type.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="f1-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker></defs>
+
+          <!-- Source g -->
+          <circle cx="80" cy="160" r="18" fill="#1A1A1A"/>
+          <text x="80" y="165" text-anchor="middle" fill="#F8F7F2" class="ti">g</text>
+          <text x="80" y="195" text-anchor="middle" class="sm">source</text>
+
+          <!-- Hop 1 -->
+          <text x="200" y="40" class="lbl">hop 1</text>
+          <circle cx="200" cy="80" r="10" fill="#1F5E5B"/>
+          <circle cx="200" cy="120" r="10" fill="#1F5E5B"/>
+          <circle cx="200" cy="160" r="10" fill="#1F5E5B"/>
+          <circle cx="200" cy="200" r="10" fill="#1F5E5B"/>
+          <circle cx="200" cy="240" r="10" fill="#1F5E5B"/>
+          <line x1="98" y1="155" x2="190" y2="80" class="ar"/>
+          <line x1="98" y1="158" x2="190" y2="120" class="ar"/>
+          <line x1="98" y1="160" x2="190" y2="160" class="ar"/>
+          <line x1="98" y1="162" x2="190" y2="200" class="ar"/>
+          <line x1="98" y1="165" x2="190" y2="240" class="ar"/>
+
+          <!-- Hop 2 -->
+          <text x="380" y="40" class="lbl">hop 2</text>
+          <g fill="#1F5E5B">
+            <circle cx="360" cy="60" r="8"/><circle cx="360" cy="90" r="8"/><circle cx="360" cy="120" r="8"/>
+            <circle cx="360" cy="150" r="8"/><circle cx="360" cy="180" r="8"/><circle cx="360" cy="210" r="8"/>
+            <circle cx="360" cy="240" r="8"/><circle cx="360" cy="270" r="8"/>
+            <circle cx="400" cy="75" r="8"/><circle cx="400" cy="105" r="8"/><circle cx="400" cy="135" r="8"/>
+            <circle cx="400" cy="165" r="8"/><circle cx="400" cy="195" r="8"/><circle cx="400" cy="225" r="8"/>
+            <circle cx="400" cy="255" r="8"/>
+          </g>
+          <line x1="210" y1="80" x2="350" y2="65" class="ar"/>
+          <line x1="210" y1="120" x2="350" y2="120" class="ar"/>
+          <line x1="210" y1="160" x2="350" y2="180" class="ar"/>
+          <line x1="210" y1="200" x2="350" y2="210" class="ar"/>
+          <line x1="210" y1="240" x2="350" y2="245" class="ar"/>
+
+          <!-- Output box -->
+          <line x1="430" y1="160" x2="490" y2="160" class="ar" marker-end="url(#f1-ar)"/>
+          <rect x="490" y="120" width="200" height="80" class="box-now"/>
+          <text x="590" y="145" text-anchor="middle" class="lbl-b">Reach_K(g)</text>
+          <text x="590" y="165" text-anchor="middle" class="sm">set of node ids</text>
+          <text x="590" y="180" text-anchor="middle" class="sm">|Reach_K(g)| ~ 1K-10K</text>
+          <text x="590" y="195" text-anchor="middle" class="ti">depends on g's degree</text>
+
+          <text x="20" y="290" class="cap">Iteratively expand frontier · O(|edges visited|) per query · grows fast for hubs.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl><dt>input</dt><dd>g, K, edge_index</dd><dt>output</dt><dd>set of node ids reachable within K hops</dd></dl>
+        <div class="codeblock">def reach_k(g, K):
+    frontier = {g}
+    visited = {g}
+    for _ in range(K):
+        next_f = set()
+        for u in frontier:
+            next_f.update(neighbors(u))
+        next_f -= visited
+        visited |= next_f
+        frontier = next_f
+    return visited</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step now" id="f2">
+  <div class="container">
+    <div class="step-head"><span class="step-num">F2</span><h3>K-hop backward BFS from p</h3><span class="tag">reverse traversal</span></div>
+    <p class="step-summary">Same as F1 but traversing edges in reverse — every node from which $p$ is reachable within $K$ hops.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="f2-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker></defs>
+
+          <circle cx="640" cy="120" r="18" fill="#1A1A1A"/>
+          <text x="640" y="125" text-anchor="middle" fill="#F8F7F2" class="ti">p</text>
+          <text x="640" y="155" text-anchor="middle" class="sm">target</text>
+
+          <g fill="#1F5E5B">
+            <circle cx="540" cy="60" r="10"/><circle cx="540" cy="100" r="10"/><circle cx="540" cy="140" r="10"/><circle cx="540" cy="180" r="10"/>
+            <circle cx="420" cy="40" r="8"/><circle cx="420" cy="80" r="8"/><circle cx="420" cy="120" r="8"/><circle cx="420" cy="160" r="8"/><circle cx="420" cy="200" r="8"/>
+          </g>
+
+          <line x1="430" y1="80" x2="530" y2="100" class="ar" marker-end="url(#f2-ar)"/>
+          <line x1="430" y1="120" x2="530" y2="140" class="ar" marker-end="url(#f2-ar)"/>
+          <line x1="550" y1="100" x2="622" y2="115" class="ar" marker-end="url(#f2-ar)"/>
+          <line x1="550" y1="140" x2="622" y2="125" class="ar" marker-end="url(#f2-ar)"/>
+
+          <text x="540" y="220" text-anchor="middle" class="ti">edges traversed in reverse</text>
+
+          <rect x="40" y="80" width="200" height="80" class="box-now"/>
+          <text x="140" y="105" text-anchor="middle" class="lbl-b">Reach_K⁻¹(p)</text>
+          <text x="140" y="125" text-anchor="middle" class="sm">node ids that reach p</text>
+          <text x="140" y="140" text-anchor="middle" class="sm">in K backward hops</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl><dt>input</dt><dd>p, K, reversed edge_index</dd><dt>output</dt><dd>set of node ids</dd></dl>
+        <p>Identical to F1 with edges flipped. Equivalent to BFS on the transposed graph.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step now" id="f3">
+  <div class="container">
+    <div class="step-head"><span class="step-num">F3</span><h3>Intersect → M₀(g, p)</h3><span class="tag">set intersection</span></div>
+    <p class="step-summary">$\mathcal{M}_0(g, p) = \text{Reach}_K(g) \cap \text{Reach}_K^{-1}(p)$ — every node lying on at least one $K$-or-shorter path from $g$ to $p$. This is the entire candidate set in the flat approach.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="240" cy="130" rx="180" ry="80" fill="#DCE8E5" fill-opacity="0.6" stroke="#1F5E5B" stroke-width="1.5"/>
+          <ellipse cx="440" cy="130" rx="180" ry="80" fill="#DCE8E5" fill-opacity="0.6" stroke="#1F5E5B" stroke-width="1.5"/>
+          <text x="160" y="120" text-anchor="middle" class="lbl">Reach_K(g)</text>
+          <text x="540" y="120" text-anchor="middle" class="lbl">Reach_K⁻¹(p)</text>
+          <text x="340" y="120" text-anchor="middle" class="lbl-b">M₀(g,p)</text>
+          <text x="340" y="138" text-anchor="middle" class="sm">∩</text>
+          <text x="340" y="155" text-anchor="middle" class="ti">~thousands of nodes</text>
+
+          <text x="340" y="220" text-anchor="middle" class="cap">Every node in M₀ becomes a candidate · flat softmax / explainer searches the entire bag.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Output</h4>
+        <p>This is the candidate space the explainer or attention layer operates over in the standard pipeline. No further structure imposed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Proposed ── -->
+<section class="phase-banner new"><div class="container"><div class="lbl">PROPOSED · OFFLINE PREPROCESSING</div><h2>Hierarchical pathway → protein candidate space — 12 steps</h2><p>Builds two indices once, then per-pair candidate sets cached to disk. Training-time cost: a single dictionary lookup.</p></div></section>
+
+<section class="step new" id="h1">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H1</span><h3>Load curated pathway databases</h3><span class="tag">parse files</span></div>
+    <p class="step-summary">Three sources. Each has its own format. Parse into a uniform internal representation: $\{\text{pathway\_id} \to \text{list of member gene/protein ids}\}$.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h1-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <!-- Reactome -->
+          <rect x="20" y="20" width="200" height="100" class="box-disk"/>
+          <text x="120" y="40" text-anchor="middle" class="lbl-b" fill="#6E5C9E">reactome.gmt</text>
+          <text x="30" y="60" class="sm">R-HSA-12345  Apoptosis  CASP3  CASP9  BAX  …</text>
+          <text x="30" y="76" class="sm">R-HSA-67890  IL-6 sig.  IL6  STAT3  JAK1  …</text>
+          <text x="30" y="92" class="sm">… (~2,580 lines)</text>
+          <text x="30" y="110" class="ti">tab-separated · one pathway per line</text>
+
+          <!-- KEGG -->
+          <rect x="20" y="135" width="200" height="100" class="box-disk"/>
+          <text x="120" y="155" text-anchor="middle" class="lbl-b" fill="#6E5C9E">kegg.json</text>
+          <text x="30" y="175" class="sm">{ "hsa04210": {</text>
+          <text x="30" y="190" class="sm">    "name": "Apoptosis",</text>
+          <text x="30" y="205" class="sm">    "members": ["CASP3", …]</text>
+          <text x="30" y="220" class="sm">  }, … }</text>
+
+          <!-- GO-BP -->
+          <rect x="20" y="250" width="200" height="100" class="box-disk"/>
+          <text x="120" y="270" text-anchor="middle" class="lbl-b" fill="#6E5C9E">go-bp.obo</text>
+          <text x="30" y="290" class="sm">[Term]</text>
+          <text x="30" y="305" class="sm">id: GO:0006915</text>
+          <text x="30" y="320" class="sm">name: apoptotic process</text>
+          <text x="30" y="335" class="sm">members from gene2go.tsv</text>
+
+          <line x1="220" y1="170" x2="280" y2="170" class="ar-disk" marker-end="url(#h1-d)"/>
+
+          <!-- Parse -->
+          <rect x="280" y="120" width="200" height="100" class="box-new"/>
+          <text x="380" y="145" text-anchor="middle" class="lbl-b">parser.py</text>
+          <text x="380" y="165" text-anchor="middle" class="sm">parse_reactome_gmt()</text>
+          <text x="380" y="180" text-anchor="middle" class="sm">parse_kegg_json()</text>
+          <text x="380" y="195" text-anchor="middle" class="sm">parse_go_obo()</text>
+
+          <line x1="480" y1="170" x2="540" y2="170" class="ar" marker-end="url(#h1-d)"/>
+
+          <!-- Output: dict -->
+          <rect x="540" y="120" width="160" height="100" class="box-plain"/>
+          <text x="620" y="142" text-anchor="middle" class="lbl-b">pathways: dict</text>
+          <text x="550" y="160" class="sm">{ "R-HSA-12345":</text>
+          <text x="560" y="175" class="sm">  ["CASP3",</text>
+          <text x="560" y="190" class="sm">   "CASP9", ...],</text>
+          <text x="550" y="205" class="sm">  ... ~2,930 keys }</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl><dt>read</dt><dd>reactome.gmt, kegg.json, go-bp.obo</dd><dt>output</dt><dd>dict[pathway_id → list[gene_id]]</dd></dl>
+        <p>Reactome ~2,580 + KEGG ~350 + GO-BP ~12K. The first two go into Π (the candidate alphabet), GO-BP only into M* (proxy supervision).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h2">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H2</span><h3>Build forward index: pathway → members</h3><span class="tag">indexing</span></div>
+    <p class="step-summary">Same shape as the dict from H1, but normalize node IDs to match KG IDs (gene symbol ↔ Entrez ↔ UniProt mapping). Save as a serialized dict for fast reuse.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h2-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <rect x="20" y="40" width="180" height="80" class="box-plain"/>
+          <text x="110" y="65" text-anchor="middle" class="lbl-b">pathways dict (raw)</text>
+          <text x="110" y="83" text-anchor="middle" class="sm">{pathway → ["CASP3", ...]}</text>
+          <text x="110" y="100" text-anchor="middle" class="ti">gene symbols</text>
+
+          <line x1="200" y1="80" x2="240" y2="80" class="ar" marker-end="url(#h2-d)"/>
+
+          <rect x="240" y="40" width="200" height="80" class="box-new"/>
+          <text x="340" y="65" text-anchor="middle" class="lbl-b">id_map step</text>
+          <text x="340" y="83" text-anchor="middle" class="sm">symbol → KG node_id</text>
+          <text x="340" y="100" text-anchor="middle" class="ti">via uniprot_to_node.csv</text>
+
+          <line x1="440" y1="80" x2="480" y2="80" class="ar" marker-end="url(#h2-d)"/>
+
+          <rect x="480" y="40" width="220" height="80" class="box-plain"/>
+          <text x="590" y="62" text-anchor="middle" class="lbl-b">pathway → KG node ids</text>
+          <text x="490" y="80" class="sm">{R-HSA-12345: [42, 187, 901, ...]}</text>
+          <text x="490" y="96" class="sm">{R-HSA-67890: [12, 73, 488, ...]}</text>
+          <text x="490" y="112" class="ti">~2,930 entries</text>
+
+          <line x1="590" y1="120" x2="590" y2="170" class="ar-disk" marker-end="url(#h2-d)"/>
+
+          <rect x="490" y="170" width="200" height="50" class="box-disk"/>
+          <text x="590" y="190" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pathway_to_members.pkl</text>
+          <text x="590" y="208" text-anchor="middle" class="ti">~5 MB · loaded once</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Output</h4>
+        <dl><dt>file</dt><dd>cache/pathway_to_members.pkl</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h3">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H3</span><h3>Build inverse index: node → pathways</h3><span class="tag">indexing</span></div>
+    <p class="step-summary">Invert H2's index. For every gene/protein in any pathway, list which pathways it belongs to. Constant-time lookup at query time.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h3-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <rect x="20" y="40" width="220" height="100" class="box-plain"/>
+          <text x="130" y="60" text-anchor="middle" class="lbl-b">pathway → members</text>
+          <text x="30" y="78" class="sm">R-HSA-12345 → [42, 187, 901, …]</text>
+          <text x="30" y="92" class="sm">R-HSA-67890 → [12, 73, 488, 901, …]</text>
+          <text x="30" y="106" class="sm">…</text>
+          <text x="30" y="125" class="ti">node 901 appears in BOTH</text>
+
+          <line x1="240" y1="90" x2="280" y2="90" class="ar" marker-end="url(#h3-d)"/>
+
+          <rect x="280" y="40" width="160" height="100" class="box-new"/>
+          <text x="360" y="65" text-anchor="middle" class="lbl-b">invert</text>
+          <text x="360" y="85" text-anchor="middle" class="sm">for π, members:</text>
+          <text x="360" y="100" text-anchor="middle" class="sm">  for m in members:</text>
+          <text x="360" y="115" text-anchor="middle" class="sm">    inv[m].append(π)</text>
+
+          <line x1="440" y1="90" x2="480" y2="90" class="ar" marker-end="url(#h3-d)"/>
+
+          <rect x="480" y="40" width="220" height="100" class="box-plain"/>
+          <text x="590" y="60" text-anchor="middle" class="lbl-b">node → pathways</text>
+          <text x="490" y="80" class="sm">12 → [R-HSA-67890]</text>
+          <text x="490" y="94" class="sm">42 → [R-HSA-12345]</text>
+          <text x="490" y="108" class="sm">901 → [R-HSA-12345, R-HSA-67890]</text>
+          <text x="490" y="122" class="ti">~20K node entries</text>
+
+          <line x1="590" y1="140" x2="590" y2="180" class="ar-disk" marker-end="url(#h3-d)"/>
+
+          <rect x="490" y="180" width="200" height="40" class="box-disk"/>
+          <text x="590" y="205" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/node_to_pathways.pkl</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Why pre-invert</h4>
+        <p>Looking up which pathways contain $g$ would otherwise require scanning every pathway every time. The inverse index makes it O(1).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h4">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H4</span><h3>Per pair · direct pathway lookup for g and p</h3><span class="tag">per (g,p)</span></div>
+    <p class="step-summary">Two lookups in the inverse index. Returns the pathways that explicitly list $g$ and $p$ as members.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h4-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <rect x="20" y="50" width="120" height="50" class="box-plain"/>
+          <text x="80" y="75" text-anchor="middle" class="lbl-b">query (g, p)</text>
+          <text x="80" y="90" text-anchor="middle" class="ti">two node IDs</text>
+
+          <line x1="140" y1="75" x2="180" y2="75" class="ar" marker-end="url(#h4-d)"/>
+
+          <rect x="180" y="40" width="200" height="80" class="box-disk"/>
+          <text x="280" y="60" text-anchor="middle" class="lbl-b" fill="#6E5C9E">node_to_pathways.pkl</text>
+          <text x="280" y="80" text-anchor="middle" class="sm">dict lookup · O(1)</text>
+          <text x="280" y="98" text-anchor="middle" class="ti">memory-mapped or in-memory</text>
+
+          <line x1="380" y1="75" x2="420" y2="75" class="ar" marker-end="url(#h4-d)"/>
+
+          <rect x="420" y="40" width="280" height="80" class="box-new"/>
+          <text x="430" y="60" class="sm">pathways(g) = inv[g] = {π_a, π_b}</text>
+          <text x="430" y="78" class="sm">pathways(p) = inv[p] = {π_c}</text>
+          <text x="430" y="100" class="ti">often empty for novel rare-disease pairs</text>
+
+          <text x="20" y="160" class="cap">If both lookups return empty AND the K-hop neighborhood (H7) returns empty pathways, this pair has no Π and falls back to flat attention.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h5">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H5</span><h3>K-hop forward BFS from g (same as F1)</h3><span class="tag">graph traversal</span></div>
+    <p class="step-summary">Identical operation to F1. Output reused for both M₀ and pathway expansion in H7.</p>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 140" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">Reach_K(g) ← BFS(g, K, edges)</text>
+          <text x="20" y="62" class="sm">Same as F1 above. Output is reused: M_0 (with H6) and pathway expansion (H7).</text>
+          <text x="20" y="84" class="sm">Cached output: stored in same per-pair pickle as Π, members.</text>
+          <text x="20" y="116" class="cap">No new work — reuse F1's output.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h6">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H6</span><h3>K-hop backward BFS from p (same as F2) → intersect → M₀</h3><span class="tag">graph traversal</span></div>
+    <p class="step-summary">Identical operation to F2 + F3. M₀ is computed and cached for use as the protein-level filter.</p>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 140" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">Reach_K⁻¹(p) ← reverse_BFS(p, K, edges)</text>
+          <text x="20" y="62" class="lbl-b">M_0(g, p) ← Reach_K(g) ∩ Reach_K⁻¹(p)</text>
+          <text x="20" y="86" class="sm">M_0 here serves as a per-pathway filter (H10), not as the candidate space directly.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h7">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H7</span><h3>Pathway expansion from K-hop neighborhood</h3><span class="tag">union</span></div>
+    <p class="step-summary">For every node in the $K$-hop neighborhood of $g$ or $p$, look up its pathways in the inverse index. Union them all. This catches pathways that don't directly contain $g$ or $p$ but are "close" — important for query pairs whose direct pathways are empty.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h7-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <rect x="20" y="40" width="200" height="60" class="box-plain"/>
+          <text x="120" y="62" text-anchor="middle" class="lbl-b">N_K(g) ∪ N_K(p)</text>
+          <text x="120" y="80" text-anchor="middle" class="ti">K-hop neighbors of either endpoint</text>
+
+          <line x1="220" y1="70" x2="260" y2="70" class="ar" marker-end="url(#h7-d)"/>
+
+          <rect x="260" y="20" width="220" height="100" class="box-new"/>
+          <text x="370" y="42" text-anchor="middle" class="lbl-b">for each v in N_K:</text>
+          <text x="370" y="62" text-anchor="middle" class="sm">  Π_v = inv[v]   ← H3 lookup</text>
+          <text x="370" y="80" text-anchor="middle" class="sm">  expanded |= Π_v</text>
+          <text x="370" y="100" text-anchor="middle" class="ti">union of all neighbor pathways</text>
+
+          <line x1="480" y1="70" x2="520" y2="70" class="ar" marker-end="url(#h7-d)"/>
+
+          <rect x="520" y="40" width="180" height="60" class="box-plain"/>
+          <text x="610" y="62" text-anchor="middle" class="lbl-b">expanded_pathways</text>
+          <text x="610" y="78" text-anchor="middle" class="sm">~30-100 pathway IDs</text>
+
+          <text x="20" y="160" class="lbl-b">Why this expansion</text>
+          <text x="20" y="180" class="sm">A rare-disease query (g, p) often has no Reactome entry mentioning g or p directly.</text>
+          <text x="20" y="196" class="sm">But neighbors of g (interacting proteins) or p (related phenotypes) may belong to relevant pathways.</text>
+          <text x="20" y="212" class="sm">Expanding raises Π coverage from ~15-25% (strict) to ~40-60% (relaxed).</text>
+
+          <text x="20" y="260" class="cap">Coverage estimate is the proposal's number — re-validated empirically by running this pipeline on the train split.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h8">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H8</span><h3>Π(g, p) = pathways(g) ∪ pathways(p) ∪ expanded_pathways</h3><span class="tag">union</span></div>
+    <p class="step-summary">The candidate pathway set for this query. ~10-50 pathways typical.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="180" cy="100" rx="100" ry="60" fill="#F2D8D2" fill-opacity="0.5" stroke="#A8362E" stroke-width="1.5"/>
+          <ellipse cx="320" cy="100" rx="80" ry="50" fill="#F2D8D2" fill-opacity="0.5" stroke="#A8362E" stroke-width="1.5"/>
+          <ellipse cx="450" cy="100" rx="120" ry="55" fill="#F2D8D2" fill-opacity="0.5" stroke="#A8362E" stroke-width="1.5"/>
+
+          <text x="180" y="56" text-anchor="middle" class="sm">pathways(g)</text>
+          <text x="180" y="100" text-anchor="middle" class="ti">2-3 entries</text>
+
+          <text x="320" y="62" text-anchor="middle" class="sm">pathways(p)</text>
+          <text x="320" y="100" text-anchor="middle" class="ti">0-2</text>
+
+          <text x="450" y="56" text-anchor="middle" class="sm">expanded</text>
+          <text x="450" y="100" text-anchor="middle" class="ti">10-40</text>
+
+          <text x="600" y="100" text-anchor="middle" class="lbl-b" fill="#A8362E">Π(g,p)</text>
+          <text x="600" y="118" text-anchor="middle" class="sm">union</text>
+          <text x="600" y="135" text-anchor="middle" class="ti">|Π| typically &lt; 50</text>
+
+          <text x="20" y="180" class="cap">Cap |Π| ≤ 50 by relevance scoring if it explodes (proposal §8 risk mitigation).</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h9">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H9</span><h3>For each π in Π · members(π) ∩ M₀(g,p)</h3><span class="tag">per-pathway filter</span></div>
+    <p class="step-summary">Within each candidate pathway, restrict its members to those that also lie on a path from $g$ to $p$ within the KG. This is the per-pathway protein candidate set.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h9-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <text x="20" y="32" class="lbl-b">for π in Π(g, p):</text>
+
+          <rect x="40" y="50" width="180" height="70" class="box-plain"/>
+          <text x="130" y="72" text-anchor="middle" class="lbl-b">members(π)</text>
+          <text x="130" y="90" text-anchor="middle" class="sm">from cache (H2)</text>
+          <text x="130" y="106" text-anchor="middle" class="ti">e.g., 30-200 proteins</text>
+
+          <rect x="40" y="135" width="180" height="70" class="box-plain"/>
+          <text x="130" y="157" text-anchor="middle" class="lbl-b">M₀(g, p)</text>
+          <text x="130" y="175" text-anchor="middle" class="sm">from H6</text>
+          <text x="130" y="190" text-anchor="middle" class="ti">~thousands of nodes</text>
+
+          <line x1="220" y1="85" x2="260" y2="135" class="ar" marker-end="url(#h9-d)"/>
+          <line x1="220" y1="170" x2="260" y2="135" class="ar" marker-end="url(#h9-d)"/>
+
+          <rect x="260" y="100" width="160" height="60" class="box-new"/>
+          <text x="340" y="125" text-anchor="middle" class="lbl-b">∩ intersection</text>
+          <text x="340" y="142" text-anchor="middle" class="ti">set intersection</text>
+
+          <line x1="420" y1="130" x2="460" y2="130" class="ar" marker-end="url(#h9-d)"/>
+
+          <rect x="460" y="100" width="240" height="60" class="box-new"/>
+          <text x="580" y="120" text-anchor="middle" class="lbl-b">candidate proteins for π</text>
+          <text x="580" y="138" text-anchor="middle" class="sm">members(π) ∩ M_0(g,p)</text>
+          <text x="580" y="152" text-anchor="middle" class="ti">5-30 proteins typical</text>
+
+          <text x="20" y="240" class="cap">Stored as dict[π → list[node_id]] · per pathway, the proteins eligible for α^prot selection.</text>
+          <text x="20" y="256" class="cap">A pathway with empty intersection is dropped from Π — it has no usable members for this query.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h10">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H10</span><h3>Compute M*(g,p) for proxy supervision</h3><span class="tag">side-output</span></div>
+    <p class="step-summary">Strict three-way co-membership: nodes $m$ such that $g, m, p$ all lie in the <em>same</em> pathway. Used by $\mathcal{L}_\text{path}$.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="32" class="lbl-b">M*(g,p) = ⋃_{π : g ∈ π ∧ p ∈ π} members(π) \ {g, p}</text>
+
+          <rect x="20" y="50" width="680" height="100" class="box-new"/>
+          <text x="40" y="74" class="sm">strict_pathways = pathways(g) ∩ pathways(p)</text>
+          <text x="40" y="92" class="sm">M_star = set()</text>
+          <text x="40" y="108" class="sm">for π in strict_pathways:</text>
+          <text x="40" y="124" class="sm">  M_star |= set(members(π)) − {g, p}</text>
+          <text x="40" y="142" class="ti">→ M_star is a set of node ids · ~empty for ~75% of pairs</text>
+
+          <text x="20" y="190" class="cap">Coverage: ~15-25% of training pairs yield a non-empty M*. The has_supervision flag tracks this and gates L_path.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Note</h4>
+        <p>For M* (supervision only), the proposal's eq. uses Reactome ∪ KEGG ∪ GO-BP — broader than Π's alphabet. Asymmetry flagged in editorial review (ISS-05).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h11">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H11</span><h3>Serialize per-pair bundle to disk</h3><span class="tag">cache write</span></div>
+    <p class="step-summary">All per-pair computed structures go into a single pickle. Key: $\text{hash}(g, p)$. One file per pair.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h11-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <rect x="20" y="40" width="320" height="240" class="box-new"/>
+          <text x="180" y="62" text-anchor="middle" class="lbl-b">in-memory bundle for (g, p)</text>
+          <text x="40" y="86" class="sm">{</text>
+          <text x="40" y="102" class="sm">  "pi":            [int, int, ...],         # H8</text>
+          <text x="40" y="118" class="sm">  "members":       {pi: [int, ...], ...},   # H9</text>
+          <text x="40" y="134" class="sm">  "m_zero":        [int, ...],              # H6</text>
+          <text x="40" y="150" class="sm">  "m_star":        [int, ...],              # H10</text>
+          <text x="40" y="166" class="sm">  "has_supervision": bool,</text>
+          <text x="40" y="182" class="sm">  "n_pi":            len(pi),</text>
+          <text x="40" y="198" class="sm">  "coverage_flag":   "covered" | "fallback",</text>
+          <text x="40" y="214" class="sm">}</text>
+          <text x="40" y="246" class="ti">all values are plain Python lists/dicts/scalars · no tensors yet</text>
+          <text x="40" y="262" class="ti">tensor conversion happens in DataLoader collate at training time</text>
+
+          <line x1="340" y1="160" x2="400" y2="160" class="ar-disk" marker-end="url(#h11-d)"/>
+
+          <rect x="400" y="40" width="300" height="240" class="box-disk"/>
+          <text x="550" y="62" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pairs/{hash}.pkl</text>
+          <text x="410" y="86" class="sm">file path:</text>
+          <text x="410" y="104" class="sm">  cache/pairs/A2F1B0C3.pkl</text>
+          <text x="410" y="120" class="sm">  cache/pairs/D9E47521.pkl</text>
+          <text x="410" y="136" class="sm">  cache/pairs/7C36F44A.pkl</text>
+          <text x="410" y="152" class="sm">  …</text>
+          <text x="410" y="178" class="sm">file format: pickle.HIGHEST_PROTOCOL</text>
+          <text x="410" y="200" class="sm">avg size: ~4-8 KB per pair</text>
+          <text x="410" y="222" class="sm">total: ~40K pairs × ~6 KB ≈ 0.25 GB</text>
+          <text x="410" y="248" class="ti">small enough to fit in OS disk cache</text>
+          <text x="410" y="264" class="ti">→ effectively "in-memory" after first read</text>
+
+          <text x="20" y="305" class="cap">For per-environment caches (different Π depending on which source held out), repeat for each env into cache/pairs_env/{env_id}/{hash}.pkl.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="h12">
+  <div class="container">
+    <div class="step-head"><span class="step-num">H12</span><h3>At training time · O(1) lookup by key</h3><span class="tag">runtime</span></div>
+    <p class="step-summary">Inside the training loop, every batch element triggers a disk-mmap read by hash. Effectively a dictionary lookup once the OS page-caches the directory.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="h12-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker></defs>
+
+          <rect x="20" y="40" width="160" height="60" class="box-plain"/>
+          <text x="100" y="62" text-anchor="middle" class="lbl-b">batch yields (g, p)</text>
+          <text x="100" y="80" text-anchor="middle" class="ti">int pair from DataLoader</text>
+
+          <line x1="180" y1="70" x2="220" y2="70" class="ar" marker-end="url(#h12-d)"/>
+
+          <rect x="220" y="40" width="160" height="60" class="box-new"/>
+          <text x="300" y="62" text-anchor="middle" class="sm">key = hash((g,p))</text>
+          <text x="300" y="80" text-anchor="middle" class="ti">stable hash function</text>
+
+          <line x1="380" y1="70" x2="420" y2="70" class="ar-disk" marker-end="url(#h12-d)"/>
+
+          <rect x="420" y="40" width="180" height="60" class="box-disk"/>
+          <text x="510" y="60" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pairs/{key}.pkl</text>
+          <text x="510" y="78" text-anchor="middle" class="ti">disk mmap · ms-scale</text>
+
+          <line x1="600" y1="70" x2="640" y2="70" class="ar" marker-end="url(#h12-d)"/>
+
+          <rect x="640" y="40" width="60" height="60" class="box-plain"/>
+          <text x="670" y="60" text-anchor="middle" class="ti">bundle</text>
+          <text x="670" y="76" text-anchor="middle" class="ti">in RAM</text>
+
+          <text x="20" y="150" class="lbl-b">Per-step cost:</text>
+          <text x="20" y="168" class="sm">first epoch — ~10 ms per pair (cold disk read)</text>
+          <text x="20" y="184" class="sm">subsequent epochs — &lt;1 ms (OS page cache hits)</text>
+          <text x="20" y="202" class="sm">use LMDB instead of per-file pickles if I/O becomes a bottleneck</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Why this is cheap</h4>
+        <p>Most training compute is GPU-bound on the GNN forward pass. Disk reads are negligible. The whole cache fits comfortably in OS page cache.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    § 1 candidate space · 12 steps · <a href="index.html">back to index</a> · <a href="attention.html">next: § 2 attention →</a>
+  </div>
+</footer>
+
+</body>
+</html>

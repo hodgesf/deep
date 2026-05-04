@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§ 9 Identifiability funnel — step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <nav class="crumbs"><a href="index.html">index</a><span class="sep">›</span> § 9 identifiability</nav>
+    <div class="meta"><span class="now-tag">CURRENT</span>any sufficient subgraph &nbsp;·&nbsp;<span class="new-tag">PROPOSED</span>compound 3-axis constraint</div>
+    <h1>§ 9 · Identifiability funnel — step by step</h1>
+    <p>How the three constraint mechanisms (architectural containment, sparsity + CF, environment invariance) compound to shrink the candidate space from ~989K nodes per query down to 1–3 surviving sets. Each constraint cuts a different dimension.</p>
+  </div>
+</header>
+
+<section class="phase-banner now"><div class="container"><div class="lbl">CURRENT</div><h2>"Any sufficient subgraph counts" — non-identifiable</h2></div></section>
+
+<section class="step now" id="id_now">
+  <div class="container">
+    <div class="step-head"><span class="step-num">UNI</span><h3>The non-uniqueness problem</h3><span class="tag">baseline</span></div>
+    <p class="step-summary">For a dense KG, many disjoint subgraphs $M_a, M_b, M_c \subset V$ all satisfy "removing them changes $\hat{y}$" by the required margin. Post-hoc explainers find <em>a</em> sufficient set, not <em>the</em> sufficient set.</p>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="160" cy="100" rx="60" ry="35" fill="none" stroke="#1F5E5B" stroke-width="1.5"/>
+          <text x="160" y="98" text-anchor="middle" class="sm">M_a</text>
+          <text x="160" y="114" text-anchor="middle" class="ti">|M|=4</text>
+
+          <ellipse cx="280" cy="100" rx="65" ry="35" fill="none" stroke="#1F5E5B" stroke-width="1.5"/>
+          <text x="280" y="98" text-anchor="middle" class="sm">M_b</text>
+          <text x="280" y="114" text-anchor="middle" class="ti">|M|=5</text>
+
+          <ellipse cx="400" cy="100" rx="60" ry="35" fill="none" stroke="#1F5E5B" stroke-width="1.5"/>
+          <text x="400" y="98" text-anchor="middle" class="sm">M_c</text>
+          <text x="400" y="114" text-anchor="middle" class="ti">|M|=4</text>
+
+          <ellipse cx="520" cy="100" rx="60" ry="35" fill="none" stroke="#1F5E5B" stroke-width="1.5"/>
+          <text x="520" y="98" text-anchor="middle" class="sm">M_d</text>
+          <text x="520" y="114" text-anchor="middle" class="ti">|M|=5</text>
+
+          <text x="640" y="105" class="lbl">… many more</text>
+
+          <text x="20" y="170" class="cap">All of these are sufficient counterfactual mediator sets — none is "the" answer.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="phase-banner new"><div class="container"><div class="lbl">PROPOSED · 5 STAGES · search space shrinks</div><h2>3 mechanisms compound · 989K → ~50 → ≤15 → 1-3 surviving sets</h2></div></section>
+
+<section class="step new" id="id1">
+  <div class="container">
+    <div class="step-head"><span class="step-num">ID1</span><h3>Stage 0 · raw search space · 989K nodes</h3><span class="tag">baseline</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="360" cy="80" rx="320" ry="50" fill="#ECEAE2" stroke="#1A1A1A" stroke-width="1"/>
+          <text x="360" y="76" text-anchor="middle" class="lbl-b">V — all nodes in KG</text>
+          <text x="360" y="94" text-anchor="middle" class="ti">989,045 candidates · combinatorially huge</text>
+
+          <text x="20" y="140" class="cap">Without any constraint, mediators could be any subset of V · the search space is C(|V|, k) ≈ astronomical for k = 15.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="id2">
+  <div class="container">
+    <div class="step-head"><span class="step-num">ID2</span><h3>Stage 1 · architectural containment · M̂ ⊂ ∪ members(π) for π in Π(g,p)</h3><span class="tag">~3 OOM reduction</span></div>
+    <p class="step-summary">By construction, the bottleneck cannot output a mediator outside the curated pathway alphabet. The hierarchy is the cut.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="360" cy="50" rx="320" ry="20" fill="#ECEAE2" stroke="#1A1A1A" stroke-width="1"/>
+          <text x="360" y="55" text-anchor="middle" class="ti">V — 989,045 nodes</text>
+
+          <line x1="360" y1="75" x2="360" y2="100" stroke="#A8362E" stroke-width="2"/>
+          <text x="380" y="92" class="sm" fill="#A8362E">restrict to ∪ members(π) where π ∈ Π(g,p)</text>
+
+          <ellipse cx="360" cy="130" rx="180" ry="22" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+          <text x="360" y="135" text-anchor="middle" class="lbl-b" fill="#A8362E">~50 pathways × ~30 members ≈ 1,500</text>
+
+          <text x="20" y="180" class="cap">Reduction: ~989K → ~1,500 (with intersection M_0, often ≈ 250).</text>
+          <text x="20" y="196" class="cap">Forward pass cannot output a mediator outside this set · architectural, not learned.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="id3">
+  <div class="container">
+    <div class="step-head"><span class="step-num">ID3</span><h3>Stage 2 · sparsity (top-k truncation) · |M̂| ≤ 15</h3><span class="tag">cap on |M|</span></div>
+    <p class="step-summary">Top-$k_1 = 3$ pathways × top-$k_2 = 5$ proteins each = at most 15 unique mediators per query.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="360" cy="50" rx="180" ry="20" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+          <text x="360" y="55" text-anchor="middle" class="ti">~1,500 candidates</text>
+
+          <line x1="360" y1="72" x2="360" y2="100" stroke="#A8362E" stroke-width="2"/>
+          <text x="380" y="92" class="sm" fill="#A8362E">sparsemax + top-k₁,k₂</text>
+
+          <ellipse cx="360" cy="130" rx="100" ry="22" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+          <text x="360" y="135" text-anchor="middle" class="lbl-b" fill="#A8362E">≤ 15 nodes selected</text>
+
+          <text x="20" y="180" class="cap">A query's mediator output is ≤ 15. Reduction: 1,500 → 15.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="id4">
+  <div class="container">
+    <div class="step-head"><span class="step-num">ID4</span><h3>Stage 3 · counterfactual loss · each m must be load-bearing</h3><span class="tag">filters passengers</span></div>
+    <p class="step-summary">Of the ≤15 candidates, only those whose removal actually drops the score survive — the rest get dampened by L_cf gradient over training.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="360" cy="50" rx="100" ry="22" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+          <text x="360" y="55" text-anchor="middle" class="ti">~15 candidates</text>
+
+          <line x1="360" y1="72" x2="360" y2="100" stroke="#A8362E" stroke-width="2"/>
+          <text x="380" y="92" class="sm" fill="#A8362E">L_cf: must drop ŷ when masked</text>
+
+          <ellipse cx="360" cy="130" rx="80" ry="22" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+          <text x="360" y="135" text-anchor="middle" class="lbl-b" fill="#A8362E">load-bearing only</text>
+
+          <text x="20" y="180" class="cap">Some candidates are passenger nodes with no real impact on ŷ · L_cf gradient pushes their α down across training.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="id5">
+  <div class="container">
+    <div class="step-head"><span class="step-num">ID5</span><h3>Stage 4 · invariance · only env-stable selections survive</h3><span class="tag">final filter</span></div>
+    <p class="step-summary">Of the load-bearing candidates, $\mathcal{L}_\text{inv}$ keeps only those whose selection survives data-source perturbation. A mediator that depends on (e.g.) BindingDB-only edges is shifted out.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="360" cy="50" rx="80" ry="22" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+          <text x="360" y="55" text-anchor="middle" class="ti">load-bearing</text>
+
+          <line x1="360" y1="72" x2="360" y2="100" stroke="#A8362E" stroke-width="2"/>
+          <text x="380" y="92" class="sm" fill="#A8362E">L_inv + L_vrex: stable across envs</text>
+
+          <ellipse cx="360" cy="130" rx="60" ry="22" fill="#A8362E" stroke="#A8362E" stroke-width="2"/>
+          <text x="360" y="135" text-anchor="middle" class="lbl-b" fill="#F8F7F2">1 – 3 sets</text>
+
+          <text x="20" y="200" class="lbl-b">Final feasible set (operational identifiability):</text>
+          <text x="20" y="218" class="sm">1 – 3 alternative mediator sets per query · all pathway-contained · all load-bearing · all stable across envs.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>What the proposal is claiming</h4>
+        <p>Not theorem-grade uniqueness. <strong>Operational</strong> identifiability: the surviving set is small enough that the answer is meaningful. A reviewer asking "which set is the right one?" gets an answer of comparable cardinality to the question itself.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    § 9 identifiability · 5 stages · <a href="strict_bottleneck.html">← § 8</a> · <a href="index.html">index</a> · <a href="six_loss.html">§ 10 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

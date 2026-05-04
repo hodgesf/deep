@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§ 6 Explanation invariance (L_inv) — step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <nav class="crumbs"><a href="index.html">index</a><span class="sep">›</span> § 6 explanation invariance</nav>
+    <div class="meta"><span class="now-tag">CURRENT</span>α drifts across runs &nbsp;·&nbsp;<span class="new-tag">PROPOSED</span>KL penalty across env-pair α</div>
+    <h1>§ 6 · Explanation invariance (L_inv) — step by step</h1>
+    <p>How the model is forced to produce similar attention distributions across data-source-perturbed environments. KL divergence on $\alpha^\text{path}$ and $\alpha^\text{prot}$ between $e_i$ and $e_j$ — applied at <em>both</em> attention levels.</p>
+  </div>
+</header>
+
+<section class="phase-banner now"><div class="container"><div class="lbl">CURRENT</div><h2>No invariance term · explanation drifts</h2></div></section>
+
+<section class="step now" id="ei_now">
+  <div class="container">
+    <div class="step-head"><span class="step-num">ERM</span><h3>Standard training has no cross-env attention term</h3><span class="tag">drift</span></div>
+    <p class="step-summary">Even when post-hoc explainers run multiple times, they're independent. No constraint to produce the same explanation. Empirically: pairwise Jaccard ≤ 0.5.</p>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">L = L_BCE — no term comparing α across runs / envs.</text>
+          <text x="20" y="80" class="cap">Result: same query under different perturbations → different α → different mediator set.</text>
+          <text x="20" y="100" class="cap">This is the "non-identifiability" failure mode the proposal targets.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="phase-banner new"><div class="container"><div class="lbl">PROPOSED · 6 STEPS</div><h2>Cross-env KL penalty on attention</h2></div></section>
+
+<section class="step new" id="li1">
+  <div class="container">
+    <div class="step-head"><span class="step-num">LI1</span><h3>Inputs: α^(eᵢ) and α^(eⱼ) — already computed in P5/P7</h3><span class="tag">consume</span></div>
+    <p class="step-summary">Forward passes on environments $e_i$ and $e_j$ have produced their own attention distributions. Both at the pathway and protein levels.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="40" width="320" height="170" class="box-new"/>
+          <text x="180" y="62" text-anchor="middle" class="lbl-b">env eᵢ outputs</text>
+          <text x="40" y="86" class="sm">α^path,(eᵢ): [0, 0, 0.52, 0.31, 0.17, 0, …]</text>
+          <text x="40" y="104" class="sm">  ← over Π(g, p) candidates</text>
+          <text x="40" y="128" class="sm">α^prot,(eᵢ)[π=π₃]: [0.4, 0.3, 0.2, 0.1, 0, …]</text>
+          <text x="40" y="146" class="sm">α^prot,(eᵢ)[π=π₄]: [0.5, 0.3, 0.1, 0.1, 0, …]</text>
+          <text x="40" y="164" class="sm">α^prot,(eᵢ)[π=π₅]: [0.6, 0.2, 0.1, 0.1, 0, …]</text>
+          <text x="40" y="190" class="ti">3 selected pathways × 5 selected proteins each</text>
+
+          <rect x="380" y="40" width="320" height="170" class="box-new"/>
+          <text x="540" y="62" text-anchor="middle" class="lbl-b">env eⱼ outputs</text>
+          <text x="400" y="86" class="sm">α^path,(eⱼ): [0, 0, 0.49, 0.34, 0.17, 0, …]</text>
+          <text x="400" y="104" class="sm">  ← same Π(g, p) but different α values</text>
+          <text x="400" y="128" class="sm">α^prot,(eⱼ)[π=π₃]: [0.42, 0.28, 0.22, 0.08, 0, …]</text>
+          <text x="400" y="146" class="sm">α^prot,(eⱼ)[π=π₄]: [0.49, 0.31, 0.10, 0.10, 0, …]</text>
+          <text x="400" y="164" class="sm">α^prot,(eⱼ)[π=π₅]: [0.58, 0.22, 0.12, 0.08, 0, …]</text>
+          <text x="400" y="190" class="ti">close to eᵢ here · L_inv pulls them closer still</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Important</h4>
+        <p>Π(g,p) may differ between eᵢ and eⱼ (some pathways disappear when a source is held out). The KL is computed over the union — entries missing from one env's support get a small smoothing constant.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="li2">
+  <div class="container">
+    <div class="step-head"><span class="step-num">LI2</span><h3>Pathway-level KL · KL(α^path,(eᵢ) ‖ α^path,(eⱼ))</h3><span class="tag">divergence</span></div>
+    <p class="step-summary">Standard Kullback–Leibler divergence. Gradient flows through both arguments.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">KL(p ‖ q) = Σ_i p_i · log(p_i / q_i)</text>
+
+          <rect x="20" y="60" width="680" height="100" class="box-new"/>
+          <text x="40" y="84" class="sm">p = α^path,(eᵢ) = [0, 0, 0.52, 0.31, 0.17, 0, ...]</text>
+          <text x="40" y="102" class="sm">q = α^path,(eⱼ) = [0, 0, 0.49, 0.34, 0.17, 0, ...]</text>
+          <text x="40" y="122" class="sm"># add small ε to denominators to avoid log(0):</text>
+          <text x="40" y="140" class="sm">q_safe = q + ε       # ε ≈ 1e-8</text>
+          <text x="40" y="158" class="sm">KL = sum(p * (log(p + ε) - log(q_safe)))</text>
+
+          <text x="20" y="200" class="lbl-b">numerical example:</text>
+          <text x="20" y="220" class="sm">positions where p &gt; 0 (3, 4, 5):</text>
+          <text x="40" y="238" class="sm">0.52 · log(0.52/0.49) ≈ 0.031</text>
+          <text x="40" y="254" class="sm">0.31 · log(0.31/0.34) ≈ -0.029</text>
+          <text x="40" y="270" class="sm">0.17 · log(0.17/0.17) = 0    ← total ~ 0.002 (very close)</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Asymmetry</h4>
+        <p>KL is asymmetric: KL(p‖q) ≠ KL(q‖p). The proposal computes the sum over <em>both</em> directions in §4.1 implicitly via the double sum over $(e_i, e_j)$ pairs — that gives a symmetric average.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="li3">
+  <div class="container">
+    <div class="step-head"><span class="step-num">LI3</span><h3>Protein-level KL · summed over pathways</h3><span class="tag">conditional</span></div>
+    <p class="step-summary">For each pathway $\pi$ in the intersection of supports, compute $\text{KL}(\alpha^{\text{prot},(e_i)}_\pi \,\|\, \alpha^{\text{prot},(e_j)}_\pi)$. Then sum.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">KL_prot = Σ_{π ∈ supp(α^path,eᵢ) ∩ supp(α^path,eⱼ)} KL(α^prot,(eᵢ)_π ‖ α^prot,(eⱼ)_π)</text>
+
+          <rect x="20" y="60" width="680" height="120" class="box-new"/>
+          <text x="40" y="84" class="sm">kl_prot = 0</text>
+          <text x="40" y="102" class="sm">for π in selected_pathways:</text>
+          <text x="60" y="120" class="sm">  p = alpha_prot_eᵢ[π]   # 5 values</text>
+          <text x="60" y="138" class="sm">  q = alpha_prot_eⱼ[π]   # 5 values</text>
+          <text x="60" y="156" class="sm">  kl_prot += sum(p * (log(p + ε) - log(q + ε)))</text>
+
+          <text x="20" y="220" class="cap">Pathways selected only by one env contribute via the pathway-level KL · their protein KL is undefined.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="li4">
+  <div class="container">
+    <div class="step-head"><span class="step-num">LI4</span><h3>Combine · L_inv = KL_path + γ · KL_prot</h3><span class="tag">scalar</span></div>
+    <p class="step-summary">Two-level KL summed with a relative weight $\gamma$ between them. The proposal doesn't pin a value for $\gamma$ — typical 0.5 to 1.0.</p>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 140" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">L_inv = KL(α^path,(eᵢ) ‖ α^path,(eⱼ)) + γ · KL(α^prot,(eᵢ) ‖ α^prot,(eⱼ))</text>
+          <text x="20" y="80" class="cap">Both levels matter. A model could have stable pathway selection but unstable protein selection within them, or vice versa.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="li5">
+  <div class="container">
+    <div class="step-head"><span class="step-num">LI5</span><h3>Backward · pushes α^(eᵢ), α^(eⱼ) together</h3><span class="tag">gradient</span></div>
+    <p class="step-summary">$\partial \mathcal{L}_\text{inv} / \partial \alpha^{(e_i)}$ pushes $\alpha^{(e_i)}$ toward $\alpha^{(e_j)}$, and vice versa. Both attention nets see gradient signal that says "produce the same distribution under perturbation."</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="li5-r" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker></defs>
+
+          <rect x="20" y="60" width="160" height="50" class="box-new"/>
+          <text x="100" y="84" text-anchor="middle" class="lbl-b">α^(eᵢ)</text>
+
+          <rect x="540" y="60" width="160" height="50" class="box-new"/>
+          <text x="620" y="84" text-anchor="middle" class="lbl-b">α^(eⱼ)</text>
+
+          <line x1="180" y1="85" x2="540" y2="85" class="ar-grad" marker-end="url(#li5-r)"/>
+          <line x1="540" y1="95" x2="180" y2="95" class="ar-grad" marker-end="url(#li5-r)"/>
+
+          <text x="360" y="76" text-anchor="middle" class="sm" fill="#A8362E">∂L_inv/∂α: bidirectional pull</text>
+          <text x="360" y="120" text-anchor="middle" class="ti">smaller KL ↔ closer distributions</text>
+
+          <text x="20" y="180" class="cap">Both gradients flow back through the attention nets f_φ₁, f_φ₂ → updating their parameters.</text>
+          <text x="20" y="200" class="cap">Net effect: f_φ₁, f_φ₂ learn to produce attention that is invariant to which source is held out.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="li6">
+  <div class="container">
+    <div class="step-head"><span class="step-num">LI6</span><h3>Add to total loss with annealed λ₄</h3><span class="tag">combine</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">L_total += λ₄(t) · L_inv         (λ₄ anneals from 0 to ~0.3 over first half of training)</text>
+          <text x="20" y="80" class="cap">Why anneal: in early epochs, attention is still randomly initialized · forcing invariance immediately collapses α to uniform.</text>
+          <text x="20" y="100" class="cap">Wait until α has shaped up via L_BCE + L_path before pushing it to be invariant.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    § 6 explanation invariance · 6 steps · <a href="environments.html">← § 5</a> · <a href="index.html">index</a> · <a href="vrex.html">§ 7 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

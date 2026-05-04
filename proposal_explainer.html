@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Technical comparison · proposal innovations vs current practice</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+
+<style>
+  :root {
+    --bg: #F8F7F2;
+    --bg-alt: #ECEAE2;
+    --bg-deep: #1A1A1A;
+    --ink: #1A1A1A;
+    --ink-2: #383634;
+    --ink-3: #6B6862;
+    --rule: #C8C5BC;
+    --rule-strong: #6B6862;
+    --now: #1F5E5B;
+    --now-bg: #DCE8E5;
+    --now-bg-deep: #B5CCC8;
+    --new: #A8362E;
+    --new-bg: #F2D8D2;
+    --new-bg-deep: #DCB1A9;
+    --warn: #B07320;
+
+    --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .container { max-width: 1180px; margin: 0 auto; padding: 0 1.6rem; }
+
+  code, .mono, kbd, samp { font-family: var(--mono); font-size: 0.92em; }
+
+  h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+  h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 700; }
+  h2 { font-size: 1.35rem; }
+  h3 { font-size: 1.1rem; }
+  h4 { font-size: 0.95rem; }
+
+  /* ───── Header ───── */
+  header.doc-header {
+    border-bottom: 2px solid var(--ink);
+    padding: 2rem 0 1.5rem;
+    margin-bottom: 0;
+    background: var(--bg);
+  }
+  header.doc-header .meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.6rem;
+  }
+  header.doc-header .meta .new-tag { background: var(--new); color: var(--bg); padding: 1px 6px; margin-right: 0.3rem; }
+  header.doc-header .meta .now-tag { background: var(--now); color: var(--bg); padding: 1px 6px; margin-right: 0.3rem; }
+  header.doc-header h1 { margin-bottom: 0.6rem; }
+  header.doc-header p {
+    max-width: 70ch;
+    color: var(--ink-2);
+    margin-bottom: 0.6rem;
+  }
+  header.doc-header .legend {
+    display: flex;
+    gap: 1.2rem;
+    margin-top: 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--ink-3);
+    flex-wrap: wrap;
+  }
+  header.doc-header .legend .swatch {
+    display: inline-block;
+    width: 0.85rem; height: 0.85rem;
+    margin-right: 0.4rem;
+    vertical-align: -0.12em;
+  }
+  header.doc-header .legend .now-sw { background: var(--now); }
+  header.doc-header .legend .new-sw { background: var(--new); }
+
+  /* ───── TOC ───── */
+  .toc {
+    border-bottom: 1px solid var(--rule);
+    padding: 1.2rem 0;
+    background: var(--bg-alt);
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0.4rem 1.4rem;
+    font-family: var(--mono);
+    font-size: 0.84rem;
+  }
+  .toc-grid a {
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--rule);
+    padding: 0.2rem 0;
+    display: flex;
+    gap: 0.6rem;
+  }
+  .toc-grid a:hover { color: var(--new); }
+  .toc-grid .num { color: var(--new); font-weight: 600; min-width: 2rem; }
+
+  /* ───── Innovation panel ───── */
+  .panel {
+    border-bottom: 1px solid var(--rule);
+    padding: 2.4rem 0;
+  }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .panel-head .num {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--new);
+    font-size: 0.95rem;
+    background: var(--new-bg);
+    padding: 2px 8px;
+    letter-spacing: 0.05em;
+  }
+  .panel-head h2 { flex: 1; }
+  .panel-head .tldr {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .panel-summary {
+    color: var(--ink-2);
+    max-width: 90ch;
+    margin-bottom: 1.4rem;
+    font-size: 0.96rem;
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-top: 0.8rem;
+  }
+  @media (max-width: 880px) { .compare { grid-template-columns: 1fr; } }
+
+  .col {
+    border: 1.5px solid var(--rule-strong);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .col-head {
+    padding: 0.6rem 0.9rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    border-bottom: 1.5px solid var(--rule-strong);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .col.now .col-head { background: var(--now); color: var(--bg); border-color: var(--now); }
+  .col.new .col-head { background: var(--new); color: var(--bg); border-color: var(--new); }
+  .col.now { border-color: var(--now); }
+  .col.new { border-color: var(--new); }
+
+  .col-body {
+    padding: 1rem 1rem 0.8rem;
+  }
+  .col-body svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--bg);
+  }
+  .col-body .desc {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    border-top: 1px dashed var(--rule);
+    font-size: 0.88rem;
+    color: var(--ink-2);
+  }
+  .col-body .desc p + p { margin-top: 0.5rem; }
+  .col-body .desc strong { font-weight: 600; }
+  .col-body .desc .key {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    background: var(--bg-alt);
+    padding: 1px 5px;
+  }
+
+  .panel-note {
+    margin-top: 1rem;
+    padding: 0.8rem 1rem;
+    background: var(--bg-alt);
+    border-left: 3px solid var(--new);
+    font-size: 0.88rem;
+    color: var(--ink-2);
+  }
+  .panel-note .lbl {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--new);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+  .panel-note .formula { padding: 0.3rem 0; overflow-x: auto; }
+
+  /* ───── Section header ───── */
+  .section-header {
+    background: var(--bg-deep);
+    color: var(--bg);
+    padding: 2rem 0;
+    margin-top: 0;
+  }
+  .section-header h2 { color: var(--bg); font-size: 1.5rem; }
+  .section-header p { color: #C8C5BC; max-width: 70ch; margin-top: 0.5rem; }
+  .section-header .lbl {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--new-bg-deep);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ───── Notation table ───── */
+  .notation {
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--rule);
+    padding: 2rem 0;
+  }
+  .notation h2 { margin-bottom: 1rem; }
+  .notation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0.6rem 1.4rem;
+  }
+  .notation-grid .item {
+    border-top: 1px solid var(--rule);
+    padding: 0.5rem 0;
+    display: grid;
+    grid-template-columns: minmax(7rem, auto) 1fr;
+    gap: 0.7rem;
+    align-items: baseline;
+  }
+  .notation-grid .item dt {
+    font-family: var(--mono);
+    color: var(--new);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .notation-grid .item dd {
+    font-size: 0.86rem;
+    color: var(--ink-2);
+  }
+
+  /* ───── SVG defaults ───── */
+  svg text { font-family: var(--mono); }
+  svg .label { font-size: 11px; fill: var(--ink); }
+  svg .small { font-size: 9px; fill: var(--ink-3); }
+  svg .tiny { font-size: 8px; fill: var(--ink-3); }
+  svg .caption { font-size: 10px; fill: var(--ink-2); font-style: italic; }
+  svg .h-now { fill: var(--now); }
+  svg .h-new { fill: var(--new); }
+  svg .stroke-now { stroke: var(--now); }
+  svg .stroke-new { stroke: var(--new); }
+  svg .fill-now { fill: var(--now); }
+  svg .fill-new { fill: var(--new); }
+  svg .box-now { fill: var(--now-bg); stroke: var(--now); stroke-width: 1.5; }
+  svg .box-new { fill: var(--new-bg); stroke: var(--new); stroke-width: 1.5; }
+  svg .box-plain { fill: var(--bg); stroke: var(--ink); stroke-width: 1.2; }
+  svg .box-frozen { fill: #E2E0DA; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  svg .arrow-line { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+  svg .arrow-line-soft { stroke: var(--ink-3); stroke-width: 1; fill: none; stroke-dasharray: 3 2; }
+  svg .arrow-line-new { stroke: var(--new); stroke-width: 2; fill: none; }
+  svg .arrow-line-grad { stroke: var(--new); stroke-width: 1.5; fill: none; stroke-dasharray: 4 2; }
+
+  /* ───── Footer ───── */
+  footer {
+    background: var(--bg-deep);
+    color: #C8C5BC;
+    padding: 2rem 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+  footer a { color: var(--new-bg-deep); }
+
+  /* ───── Bigger displays of math ───── */
+  .display-eq {
+    background: var(--bg-alt);
+    border-left: 3px solid var(--ink);
+    padding: 0.7rem 1rem;
+    margin: 0.6rem 0;
+    overflow-x: auto;
+    font-size: 0.95rem;
+  }
+  .col.new .display-eq { border-left-color: var(--new); }
+  .col.now .display-eq { border-left-color: var(--now); }
+</style>
+</head>
+<body>
+
+<!-- ════════ HEADER ════════ -->
+<header class="doc-header">
+  <div class="container">
+    <div class="meta">
+      <span class="now-tag">CURRENT</span> what is standard practice now &nbsp;·&nbsp;
+      <span class="new-tag">PROPOSED</span> what this proposal changes
+    </div>
+    <h1>Technical Comparison · Pathway-Supervised, Counterfactually-Trained Mediators</h1>
+    <p>
+      Side-by-side diagrams of every technical innovation in the proposal vs. the corresponding
+      current standard. Each panel pairs the established mechanism (left, teal) against the
+      proposed mechanism (right, oxblood). Reader assumed familiar with GNNs, attention,
+      KL divergence, training loops, and ERM.
+    </p>
+    <div class="legend">
+      <span><span class="swatch now-sw"></span> CURRENT · existing technique / what reviewers will compare against</span>
+      <span><span class="swatch new-sw"></span> PROPOSED · the change introduced by this work</span>
+    </div>
+  </div>
+</header>
+
+<!-- ════════ TOC ════════ -->
+<nav class="toc">
+  <div class="container">
+    <div class="toc-grid">
+      <a href="#p0"><span class="num">0</span> Overall pipeline · post-hoc explainer ↔ training-time mediator</a>
+      <a href="#p1"><span class="num">1</span> Mediator candidate space · flat ↔ hierarchical</a>
+      <a href="#p2"><span class="num">2</span> Attention mechanism · softmax ↔ sparsemax + top-k</a>
+      <a href="#p3"><span class="num">3</span> Attention supervision · none ↔ pathway co-membership</a>
+      <a href="#p4"><span class="num">4</span> Counterfactual reasoning · post-hoc search ↔ training-time loss</a>
+      <a href="#p5"><span class="num">5</span> Training distribution · ERM single env ↔ multi-env IRM-style</a>
+      <a href="#p6"><span class="num">6</span> Explanation stability · drift ↔ KL-penalized invariance</a>
+      <a href="#p7"><span class="num">7</span> Predictor invariance · ERM mean ↔ V-REx variance penalty</a>
+      <a href="#p8"><span class="num">8</span> Information bottleneck · residual bypass ↔ strict β=0</a>
+      <a href="#p9"><span class="num">9</span> Identifiability · arbitrary sufficient set ↔ compound constraint</a>
+      <a href="#p10"><span class="num">10</span> Loss function · 1-term BCE ↔ 6-term combined</a>
+      <a href="#notation"><span class="num">→</span> Notation reference</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 0 — Overall pipeline                                   -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p0">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">0</span>
+      <h2>Overall pipeline — where the model gets its explanations from</h2>
+      <span class="tldr">paradigm shift</span>
+    </div>
+    <p class="panel-summary">
+      The current dominant paradigm for biomedical KG explanation is <strong>two-phase</strong>:
+      train a black-box link predictor, then apply a separate explainer (GNNExplainer,
+      CF-GNNExplainer, etc.) over the frozen model. The proposal collapses both phases into
+      <strong>one training loop</strong>, where mediator selection is a layer in the model and
+      the counterfactual signal feeds gradient back to the same parameters that produced it.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · two-phase</span><span class="mono">post-hoc</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar0a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+              <marker id="ar0b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6B6862"/></marker>
+            </defs>
+
+            <!-- Phase 1 box -->
+            <rect x="20" y="20" width="480" height="150" fill="none" stroke="#1F5E5B" stroke-width="1.2" stroke-dasharray="5 3"/>
+            <text x="30" y="38" class="label" fill="#1F5E5B" font-weight="600">PHASE 1 · TRAIN BLACK-BOX MODEL</text>
+
+            <rect x="40" y="60" width="100" height="40" class="box-plain"/>
+            <text x="90" y="84" text-anchor="middle" class="label">(g, p)</text>
+
+            <line x1="140" y1="80" x2="180" y2="80" class="arrow-line" marker-end="url(#ar0a)"/>
+
+            <rect x="180" y="60" width="140" height="40" class="box-plain"/>
+            <text x="250" y="78" text-anchor="middle" class="label">GNN backbone</text>
+            <text x="250" y="92" text-anchor="middle" class="small">(R-GCN / NBFNet)</text>
+
+            <line x1="320" y1="80" x2="360" y2="80" class="arrow-line" marker-end="url(#ar0a)"/>
+
+            <rect x="360" y="60" width="100" height="40" class="box-plain"/>
+            <text x="410" y="84" text-anchor="middle" class="label">ŷ</text>
+
+            <!-- Loss & backprop in phase 1 -->
+            <line x1="410" y1="100" x2="410" y2="125" class="arrow-line" marker-end="url(#ar0a)"/>
+            <text x="410" y="138" text-anchor="middle" class="small">L_BCE</text>
+            <path d="M 410 145 Q 250 165 250 100" class="arrow-line-grad" marker-end="url(#ar0a)"/>
+            <text x="305" y="160" text-anchor="middle" class="small h-new">∂/∂θ</text>
+
+            <!-- Freeze divider -->
+            <line x1="20" y1="190" x2="500" y2="190" stroke="#A8362E" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="260" y="206" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">↓ FREEZE θ ↓</text>
+
+            <!-- Phase 2 box -->
+            <rect x="20" y="220" width="480" height="140" fill="none" stroke="#1F5E5B" stroke-width="1.2" stroke-dasharray="5 3"/>
+            <text x="30" y="238" class="label" fill="#1F5E5B" font-weight="600">PHASE 2 · POST-HOC EXPLAIN (per query)</text>
+
+            <rect x="40" y="260" width="100" height="40" class="box-plain"/>
+            <text x="90" y="284" text-anchor="middle" class="label">(g, p)</text>
+
+            <line x1="140" y1="280" x2="180" y2="280" class="arrow-line" marker-end="url(#ar0a)"/>
+
+            <rect x="180" y="260" width="140" height="40" class="box-frozen"/>
+            <text x="250" y="278" text-anchor="middle" class="label">GNN (frozen θ)</text>
+            <text x="250" y="292" text-anchor="middle" class="small">no gradient</text>
+
+            <line x1="320" y1="280" x2="360" y2="280" class="arrow-line" marker-end="url(#ar0a)"/>
+
+            <rect x="360" y="260" width="120" height="40" class="box-plain"/>
+            <text x="420" y="278" text-anchor="middle" class="label">explainer</text>
+            <text x="420" y="292" text-anchor="middle" class="small">(searches mask)</text>
+
+            <line x1="420" y1="300" x2="420" y2="320" class="arrow-line" marker-end="url(#ar0a)"/>
+            <text x="420" y="338" text-anchor="middle" class="label">subgraph M̂</text>
+
+            <text x="260" y="358" text-anchor="middle" class="caption">θ never updated by explainer · learned model and its explanation are decoupled.</text>
+          </svg>
+          <div class="desc">
+            <p>The trained model parameters $\theta$ are <strong>completely independent</strong> of any explanation. The explainer is a separate optimization that takes $\theta$ as fixed input.</p>
+            <p>Empirical consequence: different explainers, run on the <em>same</em> model, can return very different mediator sets. The model itself has no incentive to be explainable.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · single training loop</span><span class="mono">end-to-end</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar0c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+              <marker id="ar0d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <!-- Single training phase -->
+            <rect x="20" y="20" width="480" height="340" fill="none" stroke="#A8362E" stroke-width="1.2" stroke-dasharray="5 3"/>
+            <text x="30" y="38" class="label" fill="#A8362E" font-weight="600">SINGLE TRAINING PHASE · per batch</text>
+
+            <!-- query -->
+            <rect x="40" y="60" width="80" height="34" class="box-plain"/>
+            <text x="80" y="82" text-anchor="middle" class="label">(g, p)</text>
+
+            <line x1="80" y1="94" x2="80" y2="115" class="arrow-line" marker-end="url(#ar0c)"/>
+
+            <!-- backbone -->
+            <rect x="20" y="115" width="120" height="38" class="box-plain"/>
+            <text x="80" y="139" text-anchor="middle" class="label">GNN backbone</text>
+
+            <line x1="80" y1="153" x2="80" y2="172" class="arrow-line" marker-end="url(#ar0c)"/>
+            <text x="155" y="167" class="small">h_v ∈ ℝ^d</text>
+
+            <!-- bottleneck (NEW) -->
+            <rect x="20" y="172" width="120" height="50" class="box-new"/>
+            <text x="80" y="192" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">hierarchical</text>
+            <text x="80" y="206" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">bottleneck</text>
+            <text x="80" y="218" text-anchor="middle" class="tiny">α^path · α^prot</text>
+
+            <!-- forward A -->
+            <line x1="80" y1="222" x2="80" y2="242" class="arrow-line" marker-end="url(#ar0c)"/>
+            <rect x="40" y="242" width="80" height="30" class="box-plain"/>
+            <text x="80" y="262" text-anchor="middle" class="label">ŷ</text>
+
+            <!-- mediator extraction -->
+            <line x1="140" y1="197" x2="200" y2="197" class="arrow-line" marker-end="url(#ar0c)"/>
+            <text x="170" y="190" text-anchor="middle" class="small">M̂ ← top-k α</text>
+            <text x="170" y="210" text-anchor="middle" class="tiny" fill="#A8362E">(detached)</text>
+
+            <!-- second forward (with mask) -->
+            <rect x="200" y="115" width="120" height="38" class="box-frozen"/>
+            <text x="260" y="135" text-anchor="middle" class="label">GNN backbone</text>
+            <text x="260" y="148" text-anchor="middle" class="small">G ∖ M̂ edges</text>
+
+            <line x1="260" y1="153" x2="260" y2="172" class="arrow-line" marker-end="url(#ar0c)"/>
+
+            <rect x="200" y="172" width="120" height="50" class="box-new"/>
+            <text x="260" y="192" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">bottleneck</text>
+            <text x="260" y="206" text-anchor="middle" class="tiny">M̂ masked</text>
+
+            <line x1="260" y1="222" x2="260" y2="242" class="arrow-line" marker-end="url(#ar0c)"/>
+            <rect x="220" y="242" width="80" height="30" class="box-plain"/>
+            <text x="260" y="262" text-anchor="middle" class="label">ŷ⁻</text>
+
+            <!-- Curly to indicate 2nd forward -->
+            <text x="170" y="262" text-anchor="middle" class="small h-new" font-weight="600">FWD #2</text>
+
+            <!-- Loss aggregation -->
+            <rect x="350" y="172" width="140" height="100" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+            <text x="420" y="192" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">L = L_BCE</text>
+            <text x="420" y="208" text-anchor="middle" class="small" fill="#A8362E">  + λ₁ L_sparse</text>
+            <text x="420" y="220" text-anchor="middle" class="small" fill="#A8362E">  + λ₂ L_path</text>
+            <text x="420" y="232" text-anchor="middle" class="small" fill="#A8362E">  + λ₃ L_cf(ŷ−ŷ⁻)</text>
+            <text x="420" y="244" text-anchor="middle" class="small" fill="#A8362E">  + λ₄ L_inv</text>
+            <text x="420" y="256" text-anchor="middle" class="small" fill="#A8362E">  + λ₅ L_vrex</text>
+
+            <line x1="120" y1="257" x2="350" y2="220" class="arrow-line" marker-end="url(#ar0c)"/>
+            <line x1="300" y1="257" x2="350" y2="240" class="arrow-line" marker-end="url(#ar0c)"/>
+
+            <!-- Backprop -->
+            <path d="M 480 290 Q 80 320 80 235" class="arrow-line-grad" marker-end="url(#ar0d)"/>
+            <text x="270" y="338" text-anchor="middle" class="label h-new" font-weight="600">∂L/∂θ + ∂L/∂φ_attn</text>
+            <text x="270" y="354" text-anchor="middle" class="caption" fill="#A8362E">gradient closes the loop · attention &amp; backbone trained TO produce CF-faithful mediators</text>
+          </svg>
+          <div class="desc">
+            <p>Mediator selection is a <strong>layer of the model</strong>, not a separate analysis. Two forward passes per batch — one with the full graph, one with predicted mediators masked — produce the CF margin signal that feeds gradient back to both backbone and attention.</p>
+            <p>Result: the model is <em>trained</em> to produce mediators it cannot explain itself without.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 1 — Hierarchical candidate space                       -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p1">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">1</span>
+      <h2>Mediator candidate space — flat bag vs. hierarchical pathway → protein</h2>
+      <span class="tldr">structural prior</span>
+    </div>
+    <p class="panel-summary">
+      Existing interpretable-GNN methods select mediators from a <strong>flat candidate set</strong>
+      — typically all nodes reachable from $g$ within $K$ hops, or the entire node set.
+      The proposal restricts candidates <strong>hierarchically</strong>: first to a small
+      pre-computed set of curated pathways $\Pi(g,p)$, then within each selected pathway
+      to its members. This is <em>architectural</em>, not a soft prior — non-pathway
+      candidates are not in the hypothesis class at all.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · flat candidate bag</span><span class="mono">M₀(g,p)</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar1a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <text x="20" y="30" class="label">M₀(g,p) = Reach_K(g) ∩ Reach_K⁻¹(p)</text>
+            <text x="20" y="46" class="small">all nodes within K hops of both endpoints — typically thousands</text>
+
+            <!-- Big oval of candidates -->
+            <ellipse cx="260" cy="160" rx="240" ry="80" fill="#DCE8E5" stroke="#1F5E5B" stroke-width="1.5"/>
+
+            <!-- Many dots inside -->
+            <g fill="#1A1A1A">
+              <circle cx="80" cy="120" r="4"/><circle cx="110" cy="135" r="4"/><circle cx="100" cy="170" r="4"/>
+              <circle cx="135" cy="150" r="4"/><circle cx="160" cy="175" r="4"/><circle cx="135" cy="195" r="4"/>
+              <circle cx="170" cy="125" r="4"/><circle cx="195" cy="145" r="4"/><circle cx="195" cy="180" r="4"/>
+              <circle cx="220" cy="130" r="4"/><circle cx="225" cy="165" r="4"/><circle cx="225" cy="200" r="4"/>
+              <circle cx="255" cy="115" r="4"/><circle cx="260" cy="150" r="4"/><circle cx="255" cy="185" r="4"/>
+              <circle cx="285" cy="135" r="4"/><circle cx="290" cy="170" r="4"/><circle cx="290" cy="205" r="4"/>
+              <circle cx="315" cy="125" r="4"/><circle cx="320" cy="155" r="4"/><circle cx="320" cy="195" r="4"/>
+              <circle cx="350" cy="140" r="4"/><circle cx="345" cy="180" r="4"/>
+              <circle cx="380" cy="120" r="4"/><circle cx="385" cy="160" r="4"/><circle cx="380" cy="200" r="4"/>
+              <circle cx="415" cy="135" r="4"/><circle cx="415" cy="180" r="4"/>
+              <circle cx="445" cy="155" r="4"/>
+            </g>
+
+            <text x="80" y="265" class="caption">no biological grouping · no structural constraint on which subset of dots can be selected</text>
+
+            <!-- Selection arrow -->
+            <line x1="260" y1="245" x2="260" y2="280" class="arrow-line" marker-end="url(#ar1a)"/>
+            <text x="295" y="270" class="small">flat softmax / dense attention</text>
+
+            <!-- Output set -->
+            <rect x="160" y="285" width="200" height="50" class="box-now"/>
+            <text x="260" y="305" text-anchor="middle" class="label">top-k arbitrary subset</text>
+            <text x="260" y="322" text-anchor="middle" class="small">|search space| = (|M₀| choose k)</text>
+          </svg>
+          <div class="desc">
+            <p>Solution space is combinatorially huge. The chosen <span class="key">k</span> candidates can be any subset — including ones that have no biological co-membership relation.</p>
+            <p>This is what GNNExplainer, PGExplainer, and CF-GNNExplainer all operate over. Identifiability problem: many disjoint subsets can be equally good.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · hierarchical pathway-then-protein</span><span class="mono">Π(g,p) → members(π)</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar1b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+              <marker id="ar1c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <text x="20" y="30" class="label">Π(g,p) ⊂ Reactome ∪ KEGG &nbsp;·&nbsp; ~50 candidate pathways</text>
+            <text x="20" y="46" class="small">pre-computed from graph reachability, cached, NOT in autograd</text>
+
+            <!-- Pathway boxes (level 1) -->
+            <g>
+              <rect x="20" y="65" width="78" height="60" fill="#DCE8E5" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="59" y="80" text-anchor="middle" class="small">π₁</text>
+              <g fill="#1A1A1A"><circle cx="32" cy="95" r="2"/><circle cx="44" cy="95" r="2"/><circle cx="56" cy="95" r="2"/><circle cx="68" cy="95" r="2"/><circle cx="80" cy="95" r="2"/><circle cx="32" cy="108" r="2"/><circle cx="44" cy="108" r="2"/><circle cx="56" cy="108" r="2"/><circle cx="68" cy="108" r="2"/></g>
+
+              <rect x="105" y="65" width="78" height="60" fill="#DCE8E5" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="144" y="80" text-anchor="middle" class="small">π₂</text>
+              <g fill="#1A1A1A"><circle cx="117" cy="95" r="2"/><circle cx="129" cy="95" r="2"/><circle cx="141" cy="95" r="2"/><circle cx="153" cy="95" r="2"/><circle cx="165" cy="95" r="2"/><circle cx="117" cy="108" r="2"/><circle cx="129" cy="108" r="2"/></g>
+
+              <rect x="190" y="65" width="78" height="60" fill="#DCE8E5" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="229" y="80" text-anchor="middle" class="small">π₃</text>
+              <g fill="#1A1A1A"><circle cx="202" cy="95" r="2"/><circle cx="214" cy="95" r="2"/><circle cx="226" cy="95" r="2"/><circle cx="238" cy="95" r="2"/><circle cx="250" cy="95" r="2"/><circle cx="202" cy="108" r="2"/><circle cx="214" cy="108" r="2"/><circle cx="226" cy="108" r="2"/></g>
+
+              <rect x="275" y="65" width="78" height="60" fill="#DCE8E5" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="314" y="80" text-anchor="middle" class="small">π₄</text>
+              <g fill="#1A1A1A"><circle cx="287" cy="95" r="2"/><circle cx="299" cy="95" r="2"/><circle cx="311" cy="95" r="2"/><circle cx="323" cy="95" r="2"/><circle cx="335" cy="95" r="2"/></g>
+
+              <rect x="360" y="65" width="78" height="60" fill="#DCE8E5" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="399" y="80" text-anchor="middle" class="small">π₅</text>
+              <g fill="#1A1A1A"><circle cx="372" cy="95" r="2"/><circle cx="384" cy="95" r="2"/><circle cx="396" cy="95" r="2"/><circle cx="408" cy="95" r="2"/></g>
+
+              <rect x="445" y="65" width="55" height="60" fill="#DCE8E5" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="472" y="100" text-anchor="middle" class="small">…</text>
+            </g>
+
+            <!-- α^path arrow -->
+            <line x1="260" y1="135" x2="260" y2="160" class="arrow-line-new" marker-end="url(#ar1c)"/>
+            <text x="296" y="151" class="small h-new" font-weight="600">α^path · sparsemax · top-k₁=3</text>
+
+            <!-- Selected pathways (level 2) -->
+            <g>
+              <rect x="40" y="170" width="120" height="65" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+              <text x="100" y="186" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">π₁  α=.52</text>
+              <g><circle cx="60" cy="207" r="4" fill="#1A1A1A"/><circle cx="78" cy="207" r="4" fill="#1A1A1A"/><circle cx="96" cy="207" r="4" fill="#1A1A1A"/><circle cx="114" cy="207" r="4" fill="#1A1A1A"/><circle cx="132" cy="207" r="4" fill="#1A1A1A"/><circle cx="150" cy="207" r="2" fill="#9C9279"/><circle cx="60" cy="222" r="2" fill="#9C9279"/><circle cx="78" cy="222" r="2" fill="#9C9279"/></g>
+
+              <rect x="200" y="170" width="120" height="65" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+              <text x="260" y="186" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">π₂  α=.31</text>
+              <g><circle cx="220" cy="207" r="4" fill="#1A1A1A"/><circle cx="238" cy="207" r="4" fill="#1A1A1A"/><circle cx="256" cy="207" r="4" fill="#1A1A1A"/><circle cx="274" cy="207" r="4" fill="#1A1A1A"/><circle cx="292" cy="207" r="4" fill="#1A1A1A"/><circle cx="310" cy="207" r="2" fill="#9C9279"/><circle cx="220" cy="222" r="2" fill="#9C9279"/></g>
+
+              <rect x="360" y="170" width="120" height="65" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+              <text x="420" y="186" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">π₃  α=.17</text>
+              <g><circle cx="380" cy="207" r="4" fill="#1A1A1A"/><circle cx="398" cy="207" r="4" fill="#1A1A1A"/><circle cx="416" cy="207" r="4" fill="#1A1A1A"/><circle cx="434" cy="207" r="4" fill="#1A1A1A"/><circle cx="452" cy="207" r="4" fill="#1A1A1A"/><circle cx="470" cy="207" r="2" fill="#9C9279"/></g>
+            </g>
+
+            <!-- α^prot arrow -->
+            <line x1="260" y1="245" x2="260" y2="265" class="arrow-line-new" marker-end="url(#ar1c)"/>
+            <text x="296" y="258" class="small h-new" font-weight="600">α^prot · sparsemax · top-k₂=5 per π</text>
+
+            <!-- Final mediator set -->
+            <rect x="60" y="270" width="400" height="60" fill="#F2D8D2" stroke="#A8362E" stroke-width="2"/>
+            <text x="260" y="290" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">M̂(g,p) — joint sparse mediator set</text>
+            <text x="260" y="306" text-anchor="middle" class="small">≤ k₁ · k₂ = 3 × 5 = 15 proteins · grouped by pathway</text>
+            <text x="260" y="320" text-anchor="middle" class="small">non-pathway candidates structurally excluded by construction</text>
+
+            <text x="20" y="350" class="caption">|search space| reduced ≈ 3 orders of magnitude per query · 989K nodes → ~50 pathways → ≤15 proteins.</text>
+          </svg>
+          <div class="desc">
+            <p>The hypothesis class itself is restricted. The forward pass <strong>cannot</strong> output a mediator outside $\Pi(g,p)$ — alternative sufficient sets that live in non-curated subgraphs are not just discouraged, they are unreachable.</p>
+            <p><span class="key">Π(g,p)</span> is precomputed once and cached; it does not enter autograd. <span class="key">$\alpha^{\text{path}}$</span> and <span class="key">$\alpha^{\text{prot}}$</span> are the trainable selection layers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-note">
+      <span class="lbl">Why this matters for identifiability</span>
+      A flat attention has $\binom{|M_0|}{k}$ possible selections — combinatorially huge. The hierarchical structure narrows this to "which of a few dozen pathway-consistent subgraphs?" — a much better-posed question. Combined with the invariance and CF constraints (panels 5 – 9), the surviving set per query collapses to 1 – 3 candidates.
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 2 — Attention shape (sparsemax)                        -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p2">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">2</span>
+      <h2>Attention output — softmax (dense) vs. sparsemax (exact zeros)</h2>
+      <span class="tldr">selection mechanism</span>
+    </div>
+    <p class="panel-summary">
+      Standard attention uses softmax, which produces a fully-dense distribution: every
+      candidate has nonzero probability mass. Sparsemax (Martins &amp; Astudillo, 2016)
+      projects logits onto the simplex with exact zeros, giving a sparse support that varies
+      in size across queries. The proposal uses sparsemax at both attention levels, with an
+      additional explicit top-$k$ truncation step.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · softmax(logits)</span><span class="mono">dense</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar2a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <text x="20" y="28" class="label">Logits z ∈ ℝⁿ</text>
+            <text x="20" y="44" class="small">aᵢ = exp(zᵢ) / Σⱼ exp(zⱼ)</text>
+
+            <!-- Axis -->
+            <line x1="40" y1="240" x2="500" y2="240" stroke="#1A1A1A" stroke-width="1.2"/>
+            <line x1="40" y1="80" x2="40" y2="240" stroke="#1A1A1A" stroke-width="1.2"/>
+
+            <text x="20" y="80" class="tiny" text-anchor="end">α</text>
+            <text x="20" y="240" class="tiny" text-anchor="end">0</text>
+            <text x="270" y="265" class="tiny" text-anchor="middle">candidate index (n=20)</text>
+
+            <!-- Softmax bars - exponential decay shape -->
+            <g fill="#1F5E5B">
+              <rect x="44" y="85"  width="20" height="155"/>
+              <rect x="68" y="105" width="20" height="135"/>
+              <rect x="92" y="125" width="20" height="115"/>
+              <rect x="116" y="150" width="20" height="90"/>
+              <rect x="140" y="170" width="20" height="70"/>
+              <rect x="164" y="185" width="20" height="55"/>
+              <rect x="188" y="195" width="20" height="45"/>
+              <rect x="212" y="205" width="20" height="35"/>
+              <rect x="236" y="212" width="20" height="28"/>
+              <rect x="260" y="218" width="20" height="22"/>
+              <rect x="284" y="222" width="20" height="18"/>
+              <rect x="308" y="225" width="20" height="15"/>
+              <rect x="332" y="228" width="20" height="12"/>
+              <rect x="356" y="230" width="20" height="10"/>
+              <rect x="380" y="232" width="20" height="8"/>
+              <rect x="404" y="233" width="20" height="7"/>
+              <rect x="428" y="234" width="20" height="6"/>
+              <rect x="452" y="235" width="20" height="5"/>
+              <rect x="476" y="236" width="20" height="4"/>
+            </g>
+
+            <!-- Annotations -->
+            <line x1="350" y1="180" x2="400" y2="160" stroke="#1A1A1A" stroke-width="0.8" marker-end="url(#ar2a)"/>
+            <text x="400" y="155" class="small">all αᵢ &gt; 0</text>
+            <text x="400" y="170" class="small">long tail · no zeros</text>
+
+            <text x="20" y="296" class="caption">Support is the entire candidate set. Top-k is achieved by post-hoc sorting and truncation, not by the attention itself.</text>
+          </svg>
+          <div class="desc">
+            <p>Every candidate participates in the score, weighted by some positive amount. Choosing "top-k" is a separate operation applied <em>after</em> the attention is computed — it does not reflect what the attention itself "selected."</p>
+            <p>Gradient flows through every position, even far-tail ones, leading to noisy attention shapes.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · sparsemax(logits) + top-k</span><span class="mono">hard zeros</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar2b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <text x="20" y="28" class="label">aᵢ = max(0, zᵢ − τ(z))</text>
+            <text x="20" y="44" class="small">τ(z) chosen so Σ aᵢ = 1 · followed by hard top-k truncation</text>
+
+            <!-- Axis -->
+            <line x1="40" y1="240" x2="500" y2="240" stroke="#1A1A1A" stroke-width="1.2"/>
+            <line x1="40" y1="80" x2="40" y2="240" stroke="#1A1A1A" stroke-width="1.2"/>
+
+            <text x="20" y="80" class="tiny" text-anchor="end">α</text>
+            <text x="20" y="240" class="tiny" text-anchor="end">0</text>
+            <text x="270" y="265" class="tiny" text-anchor="middle">candidate index (n=20)</text>
+
+            <!-- Sparsemax bars - 3 nonzero -->
+            <g fill="#A8362E">
+              <rect x="44" y="100"  width="20" height="140"/>
+              <rect x="68" y="155" width="20" height="85"/>
+              <rect x="92" y="195" width="20" height="45"/>
+            </g>
+            <!-- Zero bars - just thin baselines -->
+            <g fill="#9C9279">
+              <rect x="116" y="239" width="20" height="1"/>
+              <rect x="140" y="239" width="20" height="1"/>
+              <rect x="164" y="239" width="20" height="1"/>
+              <rect x="188" y="239" width="20" height="1"/>
+              <rect x="212" y="239" width="20" height="1"/>
+              <rect x="236" y="239" width="20" height="1"/>
+              <rect x="260" y="239" width="20" height="1"/>
+              <rect x="284" y="239" width="20" height="1"/>
+              <rect x="308" y="239" width="20" height="1"/>
+              <rect x="332" y="239" width="20" height="1"/>
+              <rect x="356" y="239" width="20" height="1"/>
+              <rect x="380" y="239" width="20" height="1"/>
+              <rect x="404" y="239" width="20" height="1"/>
+              <rect x="428" y="239" width="20" height="1"/>
+              <rect x="452" y="239" width="20" height="1"/>
+              <rect x="476" y="239" width="20" height="1"/>
+            </g>
+
+            <!-- Threshold line -->
+            <line x1="40" y1="220" x2="500" y2="220" stroke="#1A1A1A" stroke-width="0.6" stroke-dasharray="2 2"/>
+            <text x="510" y="223" text-anchor="end" class="tiny">τ(z)</text>
+
+            <!-- Annotations -->
+            <line x1="220" y1="160" x2="180" y2="200" stroke="#1A1A1A" stroke-width="0.8" marker-end="url(#ar2b)"/>
+            <text x="225" y="158" class="small">support = {3, 4, 5} only</text>
+            <text x="225" y="173" class="small">all other αᵢ = <em>exactly</em> 0</text>
+
+            <text x="20" y="296" class="caption">Sparse output is the <em>attention's own choice</em>. Subgradient passes through nonzero entries; zero entries do not flow gradient.</text>
+          </svg>
+          <div class="desc">
+            <p>Hard zeros mean the attention <strong>commits</strong>: a non-selected candidate contributes nothing to the score. Subsequent operations (the prediction sum, $\mathcal{L}_{\text{cf}}$ masking) operate on the chosen support only.</p>
+            <p>Combined with $\mathcal{L}_{\text{sparse}}$ (entropy penalty) the support stays small and stable across batches.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-note">
+      <span class="lbl">A real engineering subtlety</span>
+      Sparsemax has a variable-size support — it does not by itself enforce $|\text{supp}| = k$. To get exactly top-$k_1 = 3$, the proposal needs either Top-$k$ Sparsemax (Correia, Niculae, Martins 2020) or a hard $k$ truncation post-sparsemax. The current draft is ambiguous on this — flagged in the editorial review.
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 3 — Attention supervision                              -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p3">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">3</span>
+      <h2>Attention supervision — task-only gradient vs. weak pathway co-membership</h2>
+      <span class="tldr">L_path</span>
+    </div>
+    <p class="panel-summary">
+      In current interpretable-GNN methods, the attention layer (or post-hoc explainer) is
+      trained or fit using only the task-prediction signal. Whatever explanation emerges is
+      a side effect. The proposal adds a <strong>direct supervision target on $\alpha$</strong>
+      derived from curated pathway co-membership: where $g$, $m$, $p$ co-occur in any
+      Reactome / KEGG / GO-BP pathway, treat $m$ as a positive supervision label for
+      $\alpha_m$. This is weak supervision — proxy, not ground truth — but it is the only
+      mechanism in the literature that ties attention to <em>biological</em> rather than
+      <em>predictive</em> structure.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · only task signal shapes α</span><span class="mono">∂L_BCE/∂α</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 290" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar3a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+              <marker id="ar3b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <rect x="40" y="40" width="100" height="40" class="box-plain"/>
+            <text x="90" y="64" text-anchor="middle" class="label">backbone</text>
+
+            <line x1="140" y1="60" x2="180" y2="60" class="arrow-line" marker-end="url(#ar3a)"/>
+
+            <rect x="180" y="40" width="100" height="40" class="box-now"/>
+            <text x="230" y="64" text-anchor="middle" class="label">attention α</text>
+
+            <line x1="280" y1="60" x2="320" y2="60" class="arrow-line" marker-end="url(#ar3a)"/>
+
+            <rect x="320" y="40" width="100" height="40" class="box-plain"/>
+            <text x="370" y="64" text-anchor="middle" class="label">ŷ</text>
+
+            <line x1="370" y1="80" x2="370" y2="105" class="arrow-line" marker-end="url(#ar3a)"/>
+            <rect x="320" y="105" width="100" height="30" class="box-plain"/>
+            <text x="370" y="125" text-anchor="middle" class="label">L_BCE</text>
+
+            <!-- Single gradient flow back -->
+            <path d="M 350 135 Q 230 230 230 80" class="arrow-line-grad" marker-end="url(#ar3b)"/>
+            <text x="290" y="190" class="small h-new">∂L_BCE/∂α — only signal</text>
+
+            <text x="20" y="240" class="label">Resulting α distribution:</text>
+            <text x="20" y="258" class="small">→ whatever subset minimizes BCE</text>
+            <text x="20" y="272" class="small">→ frequently <strong>hub-dominated</strong> · top-5 mass = 0.98 in prior R-GCN study</text>
+          </svg>
+          <div class="desc">
+            <p>Attention learns to point at whatever helps the link prediction loss. Empirically these are often high-degree hub nodes that act as shortcuts — biologically meaningless but predictively useful.</p>
+            <p>This is the failure mode the prior paper documented (top-5 attribution mass 0.98) and that motivates the proposal.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · weak co-membership target on α</span><span class="mono">L_path</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 290" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar3c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+              <marker id="ar3d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <rect x="40" y="40" width="100" height="40" class="box-plain"/>
+            <text x="90" y="64" text-anchor="middle" class="label">backbone</text>
+
+            <line x1="140" y1="60" x2="180" y2="60" class="arrow-line" marker-end="url(#ar3c)"/>
+
+            <rect x="180" y="40" width="100" height="40" class="box-new"/>
+            <text x="230" y="64" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">attention α</text>
+
+            <line x1="280" y1="60" x2="320" y2="60" class="arrow-line" marker-end="url(#ar3c)"/>
+
+            <rect x="320" y="40" width="100" height="40" class="box-plain"/>
+            <text x="370" y="64" text-anchor="middle" class="label">ŷ</text>
+
+            <line x1="370" y1="80" x2="370" y2="100" class="arrow-line" marker-end="url(#ar3c)"/>
+            <rect x="325" y="100" width="90" height="28" class="box-plain"/>
+            <text x="370" y="118" text-anchor="middle" class="small">L_BCE</text>
+
+            <!-- Pathway supervision side -->
+            <rect x="50" y="140" width="170" height="80" class="box-new"/>
+            <text x="135" y="160" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">M*(g,p) target</text>
+            <text x="135" y="178" text-anchor="middle" class="small">{m : g, m, p ∈ same π}</text>
+            <text x="135" y="194" text-anchor="middle" class="small">π ∈ Reactome ∪ KEGG ∪ GO-BP</text>
+            <text x="135" y="210" text-anchor="middle" class="tiny">multi-label · proxy supervision</text>
+
+            <line x1="220" y1="180" x2="260" y2="180" class="arrow-line-new" marker-end="url(#ar3d)"/>
+            <rect x="260" y="160" width="120" height="40" class="box-new"/>
+            <text x="320" y="180" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">L_path =</text>
+            <text x="320" y="194" text-anchor="middle" class="tiny">−Σ 𝟙[m∈M*] log αₘ</text>
+
+            <!-- Two gradient arrows -->
+            <path d="M 230 110 Q 250 95 230 80" class="arrow-line-grad" marker-end="url(#ar3d)"/>
+            <text x="200" y="100" class="small h-new">∂L_BCE/∂α</text>
+
+            <path d="M 320 200 Q 270 230 240 80" class="arrow-line-grad" marker-end="url(#ar3d)"/>
+            <text x="380" y="240" class="small h-new">+ λ₂ · ∂L_path/∂α</text>
+
+            <text x="20" y="270" class="caption">α now jointly optimized to predict ŷ <em>and</em> overlap with curated pathway co-membership.</text>
+          </svg>
+          <div class="desc">
+            <p>For training pairs where $\mathcal{M}^*$ is non-empty, $\alpha$ receives a multi-label cross-entropy gradient pushing it onto biological co-members. For pairs without supervision (the majority), this term is masked out.</p>
+            <p>Crucially: the proposal frames this as <em>proxy supervision</em>, not ground truth. Co-membership in a pathway $\neq$ biological mediation. The metric reported is "overlap with proxy supervision," not "recovery of true mediators."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-note">
+      <span class="lbl">Coverage</span>
+      <span class="mono">~15–25%</span> of positive pairs yield a non-empty $\mathcal{M}^*$ (strict three-way co-membership). <span class="mono">~40–60%</span> yield a non-empty candidate pathway set $\Pi(g,p)$ when relaxed to "containing $g$, $p$, or a 1-hop neighbor of either." Pairs without supervision fall back to the relaxed-bottleneck arm and are reported separately.
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 4 — CF reasoning                                       -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p4">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">4</span>
+      <h2>Counterfactual reasoning — post-hoc search vs. training-time loss term</h2>
+      <span class="tldr">L_cf</span>
+    </div>
+    <p class="panel-summary">
+      CF-GNNExplainer (Lucic et al.), RCExplainer, GCFExplainer, and every other published
+      graph counterfactual method searches for a <strong>counterfactual edge mask over a frozen
+      model</strong>. The proposal applies the counterfactual constraint <strong>during
+      training</strong>, as a margin loss over a second forward pass with predicted
+      mediators masked. The gradient signal from this margin shapes both the backbone and
+      the attention.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · post-hoc CF search</span><span class="mono">CF-GNNExplainer</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar4a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <!-- Train phase -->
+            <rect x="20" y="20" width="480" height="80" fill="#DCE8E5" stroke="#1F5E5B" stroke-width="1"/>
+            <text x="30" y="38" class="label" fill="#1F5E5B" font-weight="600">PHASE 1 · TRAIN</text>
+            <text x="30" y="60" class="small mono">for epoch in 1..N:</text>
+            <text x="50" y="74" class="small mono">  ŷ = f_θ(G, g, p)</text>
+            <text x="50" y="88" class="small mono">  θ ← θ − η · ∇ L_BCE(ŷ, y)</text>
+
+            <line x1="260" y1="105" x2="260" y2="125" stroke="#A8362E" stroke-width="2" stroke-dasharray="3 2" marker-end="url(#ar4a)"/>
+            <text x="270" y="118" class="small h-new">freeze θ</text>
+
+            <!-- Explain phase -->
+            <rect x="20" y="135" width="480" height="170" fill="#DCE8E5" stroke="#1F5E5B" stroke-width="1"/>
+            <text x="30" y="153" class="label" fill="#1F5E5B" font-weight="600">PHASE 2 · EXPLAIN (per query, after training)</text>
+
+            <text x="30" y="175" class="small mono">M̂ = arg min_{M ⊆ E} </text>
+            <text x="40" y="190" class="small mono">    | f_θ(G ∖ M, g, p) − f_θ(G, g, p) | + λ |M|</text>
+
+            <text x="30" y="218" class="small">→ search over edge masks until score drops</text>
+            <text x="30" y="234" class="small">→ output: M̂ that minimizes prediction with smallest mask</text>
+
+            <text x="30" y="262" class="small mono" fill="#A8362E">θ never modified · model is given</text>
+            <text x="30" y="278" class="small mono" fill="#A8362E">different runs / seeds → different M̂</text>
+            <text x="30" y="294" class="small mono" fill="#A8362E">no signal feeds back to the predictor</text>
+          </svg>
+          <div class="desc">
+            <p>The counterfactual is reverse-engineered. Given a frozen model, find a small mask such that masking it changes the prediction. The model itself was not optimized to make any particular subset counterfactually load-bearing.</p>
+            <p>Stability is empirically poor: GNNExplainer's Jaccard under 5% edge dropout is below 0.5 across runs.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · CF as training-time margin loss</span><span class="mono">L_cf</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar4b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+              <marker id="ar4c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <rect x="20" y="20" width="480" height="280" fill="#F2D8D2" stroke="#A8362E" stroke-width="1"/>
+            <text x="30" y="38" class="label" fill="#A8362E" font-weight="600">SINGLE PHASE · per training step</text>
+
+            <text x="30" y="62" class="small mono">forward A:  ŷ, α = f_θ(G, g, p)            ← full graph</text>
+            <text x="30" y="80" class="small mono">M̂ = top-k(α).<span style="opacity:.7">detach()</span>                  ← stop-grad on selection</text>
+            <text x="30" y="98" class="small mono">forward B:  ŷ⁻ = f_θ(G ∖ M̂, g, p)         ← masked graph</text>
+            <text x="30" y="120" class="small mono" fill="#A8362E">L_cf = max(0, ŷ − ŷ⁻ − δ)                  ← hinge on score drop</text>
+            <text x="30" y="138" class="small mono">L = L_BCE + … + λ₃ L_cf</text>
+            <text x="30" y="156" class="small mono">θ ← θ − η · ∇ L</text>
+
+            <!-- Two paths visualized -->
+            <rect x="40" y="180" width="100" height="32" class="box-plain"/>
+            <text x="90" y="200" text-anchor="middle" class="small mono">G → ŷ</text>
+
+            <rect x="200" y="180" width="160" height="32" class="box-plain"/>
+            <text x="280" y="196" text-anchor="middle" class="small mono">G∖M̂ → ŷ⁻</text>
+            <text x="280" y="210" text-anchor="middle" class="tiny">(M̂ edges removed)</text>
+
+            <line x1="140" y1="196" x2="200" y2="196" class="arrow-line" marker-end="url(#ar4b)"/>
+            <text x="170" y="190" text-anchor="middle" class="tiny">FWD #2</text>
+
+            <rect x="380" y="180" width="100" height="32" class="box-new"/>
+            <text x="430" y="200" text-anchor="middle" class="small mono">L_cf = ŷ−ŷ⁻−δ</text>
+            <line x1="360" y1="196" x2="380" y2="196" class="arrow-line" marker-end="url(#ar4b)"/>
+
+            <!-- Backprop to both backbone and α -->
+            <path d="M 430 215 Q 250 270 90 215" class="arrow-line-grad" marker-end="url(#ar4c)"/>
+            <text x="260" y="270" text-anchor="middle" class="small h-new" font-weight="600">∂L_cf flows to backbone θ AND to attention α</text>
+
+            <text x="30" y="294" class="caption">Selection (top-k) is detached so gradient does not flow through arg-max — gradient flows through the score path of forward A.</text>
+          </svg>
+          <div class="desc">
+            <p>The CF margin is a hinge: penalize the model when removing predicted mediators does <em>not</em> drop the score by at least $\delta$. Because this is a training-time loss, the model is incentivized to make its own attention causally load-bearing.</p>
+            <p>Top-$k$ selection is detached from the gradient (stop-grad) to avoid bilevel instability — the gradient flows from $\mathcal{L}_{cf}$ to $\theta$ and (through forward A) to $\alpha$.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-note">
+      <span class="lbl">Cost &amp; stability</span>
+      The second forward pass costs ≈ 1× of forward A. The proposal applies $\mathcal{L}_{cf}$ to 25% of positives per batch and warms up with $\lambda_3 = 0$ for the first half of training. Bilevel instability is the main risk — the recipe (detach + EMA + anneal) is itself a contribution per the proposal.
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 5 — Multi-environment training                         -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p5">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">5</span>
+      <h2>Training distribution — single-graph ERM vs. data-source-perturbed environments</h2>
+      <span class="tldr">env construction</span>
+    </div>
+    <p class="panel-summary">
+      Standard practice trains on a single fixed graph $G$ and minimizes empirical risk
+      averaged over its pairs. The proposal constructs <strong>$|E| = 6$ primary
+      environments</strong>, each by withholding one major data source's edges, plus 10
+      bootstrap environments. Per training step, sample one of each and apply invariance
+      penalties on the predictions and explanations across the pair.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · ERM on a single graph</span><span class="mono">argmin E[L]</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar5a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <text x="20" y="32" class="label">G = (V, E, R) with edges from all 14+ data sources</text>
+
+            <!-- Single graph -->
+            <rect x="120" y="60" width="280" height="130" class="box-now"/>
+            <text x="260" y="84" text-anchor="middle" class="label">Knowledge Graph G</text>
+            <text x="260" y="100" text-anchor="middle" class="small">BindingDB · ChEMBL · DGIdb · GO ·</text>
+            <text x="260" y="114" text-anchor="middle" class="small">Orphanet · OMIM · STRING · …</text>
+            <text x="260" y="138" text-anchor="middle" class="label">|V| ≈ 989,045</text>
+            <text x="260" y="156" text-anchor="middle" class="label">|E| ≈ 4,038,447</text>
+            <text x="260" y="178" text-anchor="middle" class="tiny">single training distribution</text>
+
+            <line x1="260" y1="195" x2="260" y2="220" class="arrow-line" marker-end="url(#ar5a)"/>
+
+            <rect x="120" y="225" width="280" height="40" class="box-plain"/>
+            <text x="260" y="250" text-anchor="middle" class="label mono">L = (1/N) Σᵢ L_BCE(f(xᵢ), yᵢ)</text>
+          </svg>
+          <div class="desc">
+            <p>One model, one graph, one loss. If a particular data source contributes spurious shortcuts, ERM has no mechanism to penalize selections that depend on those shortcuts.</p>
+            <p>Empirically: explanations from such models drift across seeds and small perturbations because nothing in the loss requires stability.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · 6 source-held-out environments</span><span class="mono">e ∈ E</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar5b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <text x="20" y="28" class="label">E = { e₁, e₂, …, e₆ }   eᵢ = G ∖ edges-from-source-i</text>
+            <text x="20" y="44" class="small">+ 10 random-bootstrap envs (sample 85% of edges) for warmup</text>
+
+            <!-- Six environment boxes in a row -->
+            <g>
+              <rect x="20" y="68" width="76" height="50" class="box-new"/>
+              <text x="58" y="84" text-anchor="middle" class="small mono" font-weight="600">e₁</text>
+              <text x="58" y="100" text-anchor="middle" class="tiny">G \ BindingDB</text>
+
+              <rect x="105" y="68" width="76" height="50" class="box-new"/>
+              <text x="143" y="84" text-anchor="middle" class="small mono" font-weight="600">e₂</text>
+              <text x="143" y="100" text-anchor="middle" class="tiny">G \ ChEMBL</text>
+
+              <rect x="190" y="68" width="76" height="50" class="box-new"/>
+              <text x="228" y="84" text-anchor="middle" class="small mono" font-weight="600">e₃</text>
+              <text x="228" y="100" text-anchor="middle" class="tiny">G \ DGIdb</text>
+
+              <rect x="275" y="68" width="76" height="50" class="box-new"/>
+              <text x="313" y="84" text-anchor="middle" class="small mono" font-weight="600">e₄</text>
+              <text x="313" y="100" text-anchor="middle" class="tiny">G \ GO</text>
+
+              <rect x="360" y="68" width="76" height="50" class="box-new"/>
+              <text x="398" y="84" text-anchor="middle" class="small mono" font-weight="600">e₅</text>
+              <text x="398" y="100" text-anchor="middle" class="tiny">G \ Orphanet</text>
+
+              <rect x="445" y="68" width="55" height="50" class="box-new"/>
+              <text x="472" y="84" text-anchor="middle" class="small mono" font-weight="600">e₆</text>
+              <text x="472" y="100" text-anchor="middle" class="tiny">G \ Other</text>
+            </g>
+
+            <text x="20" y="138" class="label">per training step:</text>
+            <text x="20" y="155" class="small mono">  sample (eᵢ, eⱼ) uniformly from E × E</text>
+            <text x="20" y="170" class="small mono">  compute α^{eᵢ}, α^{eⱼ}, ŷ^{eᵢ}, ŷ^{eⱼ}</text>
+
+            <text x="20" y="195" class="label" fill="#A8362E" font-weight="600">L = mean_e L_BCE^e</text>
+            <text x="20" y="212" class="small mono">  + λ₄ · KL(α^{eᵢ} ‖ α^{eⱼ})        ← see panel 6</text>
+            <text x="20" y="227" class="small mono">  + λ₅ · Var_e(L_BCE^e)             ← see panel 7</text>
+
+            <text x="20" y="258" class="caption">Per-environment reachability $\Pi^{(e)}$ and $\mathcal{M}_0^{(e)}$ are pre-computed once and cached on disk.</text>
+          </svg>
+          <div class="desc">
+            <p>If a learned mediator depends on edges only present in a single source, that selection is penalized — it shifts when the source is removed. The remaining mediators are by construction the ones supported by <em>multiple</em> sources, i.e. consensus biology.</p>
+            <p>Sampled environment pairs (rather than full enumeration) is an unbiased estimator of the full invariance loss; cheap enough to use every step.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 6 — L_inv attention invariance                         -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p6">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">6</span>
+      <h2>Explanation stability — drift across runs vs. KL-penalized cross-environment α</h2>
+      <span class="tldr">L_inv</span>
+    </div>
+    <p class="panel-summary">
+      Empirical observation in the post-hoc-explainer literature: the same model on the same
+      query yields different "explanations" across seeds and small perturbations. The proposal
+      directly penalizes this with $\mathcal{L}_{\text{inv}}$: KL divergence between attention
+      distributions computed in different environments, summed across environment pairs.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · explanation drifts across runs</span><span class="mono">no penalty</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar6a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <text x="20" y="28" class="label">Same query (g,p) under three independent runs / perturbations:</text>
+
+            <!-- Run A -->
+            <text x="30" y="64" class="small">RUN 1</text>
+            <g fill="#1F5E5B">
+              <rect x="80" y="55" width="20" height="15"/>
+              <rect x="105" y="48" width="20" height="22"/>
+              <rect x="130" y="60" width="20" height="10"/>
+              <rect x="155" y="68" width="20" height="2"/>
+              <rect x="180" y="65" width="20" height="5"/>
+              <rect x="205" y="69" width="20" height="1"/>
+              <rect x="230" y="55" width="20" height="15"/>
+              <rect x="255" y="68" width="20" height="2"/>
+              <rect x="280" y="69" width="20" height="1"/>
+              <rect x="305" y="65" width="20" height="5"/>
+              <rect x="330" y="62" width="20" height="8"/>
+              <rect x="355" y="69" width="20" height="1"/>
+              <rect x="380" y="68" width="20" height="2"/>
+              <rect x="405" y="69" width="20" height="1"/>
+              <rect x="430" y="55" width="20" height="15"/>
+            </g>
+            <text x="80" y="84" class="tiny">→ top-k = {2, 11, 1, 15}</text>
+
+            <!-- Run B -->
+            <text x="30" y="114" class="small">RUN 2</text>
+            <g fill="#1F5E5B">
+              <rect x="80" y="105" width="20" height="15"/>
+              <rect x="105" y="118" width="20" height="2"/>
+              <rect x="130" y="105" width="20" height="15"/>
+              <rect x="155" y="100" width="20" height="20"/>
+              <rect x="180" y="115" width="20" height="5"/>
+              <rect x="205" y="119" width="20" height="1"/>
+              <rect x="230" y="118" width="20" height="2"/>
+              <rect x="255" y="118" width="20" height="2"/>
+              <rect x="280" y="105" width="20" height="15"/>
+              <rect x="305" y="119" width="20" height="1"/>
+              <rect x="330" y="115" width="20" height="5"/>
+              <rect x="355" y="119" width="20" height="1"/>
+              <rect x="380" y="118" width="20" height="2"/>
+              <rect x="405" y="119" width="20" height="1"/>
+              <rect x="430" y="105" width="20" height="15"/>
+            </g>
+            <text x="80" y="134" class="tiny">→ top-k = {4, 1, 9, 15}</text>
+
+            <!-- Run C -->
+            <text x="30" y="164" class="small">RUN 3</text>
+            <g fill="#1F5E5B">
+              <rect x="80" y="168" width="20" height="2"/>
+              <rect x="105" y="155" width="20" height="15"/>
+              <rect x="130" y="160" width="20" height="10"/>
+              <rect x="155" y="168" width="20" height="2"/>
+              <rect x="180" y="158" width="20" height="12"/>
+              <rect x="205" y="155" width="20" height="15"/>
+              <rect x="230" y="168" width="20" height="2"/>
+              <rect x="255" y="150" width="20" height="20"/>
+              <rect x="280" y="169" width="20" height="1"/>
+              <rect x="305" y="155" width="20" height="15"/>
+              <rect x="330" y="169" width="20" height="1"/>
+              <rect x="355" y="160" width="20" height="10"/>
+              <rect x="380" y="169" width="20" height="1"/>
+              <rect x="405" y="168" width="20" height="2"/>
+              <rect x="430" y="169" width="20" height="1"/>
+            </g>
+            <text x="80" y="184" class="tiny">→ top-k = {8, 2, 6, 5}</text>
+
+            <text x="20" y="220" class="label" fill="#A8362E">pairwise Jaccard ≈ 0.2 - 0.4</text>
+            <text x="20" y="238" class="small">No incentive in the loss for α to be the same on the same query under perturbation.</text>
+            <text x="20" y="254" class="small">Sufficient-set non-uniqueness · "which one is the real explanation?" is unanswered.</text>
+          </svg>
+          <div class="desc">
+            <p>Identical inputs, three runs, three different top-$k$ sets. The model finds a sufficient subgraph; nothing forces it to be the <em>same</em> sufficient subgraph each time.</p>
+            <p>This is the empirical instability that motivates the invariance penalty.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · KL on α across environments</span><span class="mono">L_inv</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar6b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <text x="20" y="28" class="label">Same model, same query (g,p), two environments eᵢ, eⱼ</text>
+
+            <!-- Env i attention -->
+            <text x="30" y="60" class="small h-new" font-weight="600">α^{eᵢ}</text>
+            <g fill="#A8362E">
+              <rect x="80" y="55" width="20" height="15"/>
+              <rect x="105" y="48" width="20" height="22"/>
+              <rect x="130" y="60" width="20" height="10"/>
+              <rect x="155" y="65" width="20" height="5"/>
+              <rect x="180" y="69" width="20" height="1"/>
+              <rect x="205" y="69" width="20" height="1"/>
+              <rect x="230" y="68" width="20" height="2"/>
+              <rect x="255" y="69" width="20" height="1"/>
+              <rect x="280" y="69" width="20" height="1"/>
+              <rect x="305" y="69" width="20" height="1"/>
+              <rect x="330" y="69" width="20" height="1"/>
+              <rect x="355" y="69" width="20" height="1"/>
+              <rect x="380" y="69" width="20" height="1"/>
+              <rect x="405" y="69" width="20" height="1"/>
+              <rect x="430" y="69" width="20" height="1"/>
+            </g>
+
+            <!-- Env j attention - similar but slightly different -->
+            <text x="30" y="100" class="small h-new" font-weight="600">α^{eⱼ}</text>
+            <g fill="#A8362E">
+              <rect x="80" y="98" width="20" height="12"/>
+              <rect x="105" y="92" width="20" height="18"/>
+              <rect x="130" y="100" width="20" height="10"/>
+              <rect x="155" y="105" width="20" height="5"/>
+              <rect x="180" y="109" width="20" height="1"/>
+              <rect x="205" y="109" width="20" height="1"/>
+              <rect x="230" y="108" width="20" height="2"/>
+              <rect x="255" y="109" width="20" height="1"/>
+              <rect x="280" y="109" width="20" height="1"/>
+              <rect x="305" y="109" width="20" height="1"/>
+              <rect x="330" y="109" width="20" height="1"/>
+              <rect x="355" y="109" width="20" height="1"/>
+              <rect x="380" y="109" width="20" height="1"/>
+              <rect x="405" y="109" width="20" height="1"/>
+              <rect x="430" y="109" width="20" height="1"/>
+            </g>
+
+            <text x="20" y="148" class="small mono">L_inv = (1/|E|²) Σᵢⱼ KL(α^{eᵢ} ‖ α^{eⱼ})</text>
+            <text x="20" y="164" class="small mono">                  + γ KL(α^{prot,eᵢ} ‖ α^{prot,eⱼ})</text>
+
+            <text x="20" y="195" class="label">Mechanism:</text>
+            <text x="20" y="213" class="small">→ if α^{eᵢ} differs from α^{eⱼ}, gradient pushes them together</text>
+            <text x="20" y="229" class="small">→ a selection that depends on a single source is penalized</text>
+            <text x="20" y="245" class="small">→ surviving α picks consensus-supported nodes only</text>
+
+            <text x="20" y="270" class="caption">Target: pairwise Jaccard ≥ 0.8 of top-k mediators across environments — the headline identifiability metric in Experiment 6.</text>
+          </svg>
+          <div class="desc">
+            <p>The KL is computed in <em>both</em> directions across pairs and at <em>both</em> attention levels (pathway and protein). Even small disagreements in the protein-level attention are penalized when scaled by the per-pathway weight.</p>
+            <p>Combined with $\mathcal{L}_{\text{vrex}}$ (next panel), the model is invariant at both the explanation level and the prediction level.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 7 — V-REx                                              -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p7">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">7</span>
+      <h2>Predictor invariance — ERM mean vs. V-REx variance penalty</h2>
+      <span class="tldr">L_vrex</span>
+    </div>
+    <p class="panel-summary">
+      ERM minimizes the average loss; it tolerates models whose per-environment loss varies
+      arbitrarily as long as the mean is small. V-REx (Krueger et al., 2021) adds a
+      <strong>variance penalty across environments</strong>, pushing the predictor toward one
+      whose per-environment loss is similar — i.e., one that does not have to lean on
+      environment-specific shortcuts to keep average loss low.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · ERM averages over environments</span><span class="mono">argmin E[L]</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar7a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <text x="20" y="28" class="label">L = mean over environments of per-env BCE</text>
+
+            <!-- Bar chart of per-env losses -->
+            <line x1="40" y1="220" x2="500" y2="220" stroke="#1A1A1A" stroke-width="1"/>
+            <line x1="40" y1="60" x2="40" y2="220" stroke="#1A1A1A" stroke-width="1"/>
+            <text x="35" y="220" text-anchor="end" class="tiny">0</text>
+            <text x="35" y="65" text-anchor="end" class="tiny">L^e</text>
+
+            <!-- Per-env losses - high variance -->
+            <g fill="#1F5E5B">
+              <rect x="60" y="100" width="50" height="120"/>
+              <rect x="135" y="160" width="50" height="60"/>
+              <rect x="210" y="80" width="50" height="140"/>
+              <rect x="285" y="170" width="50" height="50"/>
+              <rect x="360" y="120" width="50" height="100"/>
+              <rect x="435" y="155" width="50" height="65"/>
+            </g>
+
+            <text x="85" y="240" text-anchor="middle" class="tiny">e₁</text>
+            <text x="160" y="240" text-anchor="middle" class="tiny">e₂</text>
+            <text x="235" y="240" text-anchor="middle" class="tiny">e₃</text>
+            <text x="310" y="240" text-anchor="middle" class="tiny">e₄</text>
+            <text x="385" y="240" text-anchor="middle" class="tiny">e₅</text>
+            <text x="460" y="240" text-anchor="middle" class="tiny">e₆</text>
+
+            <!-- Mean line -->
+            <line x1="40" y1="135" x2="500" y2="135" stroke="#A8362E" stroke-width="1.5" stroke-dasharray="4 2"/>
+            <text x="510" y="138" text-anchor="end" class="tiny" fill="#A8362E">mean</text>
+
+            <text x="20" y="270" class="caption">Mean is small; per-env loss <strong>varies wildly</strong>. ERM is content with this — model relies on env-specific shortcuts to drop loss in some envs but not others.</text>
+          </svg>
+          <div class="desc">
+            <p>Loss can be 0.05 in one environment and 0.20 in another — ERM does not care, as long as the average is acceptable. This permits a model that fits source-specific shortcuts.</p>
+            <p>This is exactly the failure mode invariance methods like IRM and V-REx were designed to fix.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · V-REx adds variance penalty</span><span class="mono">+ Var_e[L^e]</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 280" xmlns="http://www.w3.org/2000/svg">
+            <text x="20" y="28" class="label">L = mean_e L^e &nbsp; + λ₅ · Var_e(L^e)</text>
+
+            <line x1="40" y1="220" x2="500" y2="220" stroke="#1A1A1A" stroke-width="1"/>
+            <line x1="40" y1="60" x2="40" y2="220" stroke="#1A1A1A" stroke-width="1"/>
+            <text x="35" y="220" text-anchor="end" class="tiny">0</text>
+            <text x="35" y="65" text-anchor="end" class="tiny">L^e</text>
+
+            <!-- Per-env losses - low variance -->
+            <g fill="#A8362E">
+              <rect x="60" y="135" width="50" height="85"/>
+              <rect x="135" y="125" width="50" height="95"/>
+              <rect x="210" y="130" width="50" height="90"/>
+              <rect x="285" y="140" width="50" height="80"/>
+              <rect x="360" y="128" width="50" height="92"/>
+              <rect x="435" y="135" width="50" height="85"/>
+            </g>
+
+            <text x="85" y="240" text-anchor="middle" class="tiny">e₁</text>
+            <text x="160" y="240" text-anchor="middle" class="tiny">e₂</text>
+            <text x="235" y="240" text-anchor="middle" class="tiny">e₃</text>
+            <text x="310" y="240" text-anchor="middle" class="tiny">e₄</text>
+            <text x="385" y="240" text-anchor="middle" class="tiny">e₅</text>
+            <text x="460" y="240" text-anchor="middle" class="tiny">e₆</text>
+
+            <line x1="40" y1="133" x2="500" y2="133" stroke="#A8362E" stroke-width="1.5" stroke-dasharray="4 2"/>
+            <text x="510" y="136" text-anchor="end" class="tiny" fill="#A8362E">mean</text>
+
+            <!-- Variance arrows -->
+            <line x1="60" y1="125" x2="60" y2="145" stroke="#A8362E" stroke-width="0.6" marker-end="url(#ar2b)" marker-start="url(#ar2b)"/>
+            <text x="73" y="138" class="tiny" fill="#A8362E">var → 0</text>
+
+            <text x="20" y="270" class="caption">Mean is at the same level, but per-env losses are <strong>tightly clustered</strong>. Source-specific shortcuts that help one env but hurt another are eliminated by the variance term.</text>
+          </svg>
+          <div class="desc">
+            <p>V-REx is computationally cheaper than full IRMv1 (no per-env optimal-classifier inner problem) and empirically more stable on realistic distribution shifts.</p>
+            <p>The combination with $\mathcal{L}_{\text{inv}}$ is deliberate: $\mathcal{L}_{\text{vrex}}$ enforces invariance at the prediction level, $\mathcal{L}_{\text{inv}}$ enforces it at the explanation level. A model could satisfy one without the other.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-note">
+      <span class="lbl">Why two invariance terms</span>
+      A model with invariant predictions but environment-specific explanations is still non-identifiable for our purpose: the explanations shift with the data even though the score doesn't. Conversely, a model with invariant explanations but environment-specific predictions fails the predictive task. Both are needed.
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 8 — Strict bottleneck                                  -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p8">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">8</span>
+      <h2>Information bottleneck — residual bypass vs. strict β = 0</h2>
+      <span class="tldr">no skip connection</span>
+    </div>
+    <p class="panel-summary">
+      Standard practice (incl. R-CBMs and most "bottleneck" models) keeps a residual / skip
+      connection that lets signal bypass any bottleneck layer. This makes the bottleneck
+      cosmetic — removing it changes prediction by very little. The proposal's
+      <strong>strict bottleneck</strong> sets $\beta = 0$ by default, forcing every bit of
+      signal through the mediator layer. A relaxed ablation arm with $\beta > 0$ is reported
+      separately as a fallback.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · residual bypass</span><span class="mono">β &gt; 0</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 240" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar8a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <rect x="40" y="100" width="100" height="40" class="box-plain"/>
+            <text x="90" y="125" text-anchor="middle" class="label">backbone</text>
+
+            <!-- Bottleneck path (small) -->
+            <line x1="140" y1="120" x2="180" y2="80" class="arrow-line" marker-end="url(#ar8a)"/>
+            <rect x="180" y="60" width="120" height="40" class="box-now"/>
+            <text x="240" y="84" text-anchor="middle" class="label">bottleneck (α)</text>
+            <line x1="300" y1="80" x2="380" y2="115" class="arrow-line" marker-end="url(#ar8a)"/>
+
+            <!-- Residual / bypass path (thick) -->
+            <line x1="140" y1="125" x2="380" y2="125" class="arrow-line" stroke-width="3" marker-end="url(#ar8a)"/>
+            <text x="260" y="143" text-anchor="middle" class="small">+ β · ψ_direct(h_g, h_p)</text>
+            <text x="260" y="158" text-anchor="middle" class="tiny">residual / direct path · most signal flows here</text>
+
+            <rect x="380" y="100" width="100" height="40" class="box-plain"/>
+            <text x="430" y="125" text-anchor="middle" class="label">ŷ</text>
+
+            <text x="20" y="200" class="caption">Removing the "bottleneck" output barely changes ŷ. Faithfulness collapses: the model uses the bottleneck as a decoration, not a path.</text>
+          </svg>
+          <div class="desc">
+            <p>Even when an interpretability layer exists, residual connections let it be ignored. CF tests on such models often show $\Delta\hat{y}$ small — masking the "explanation" doesn't actually drop the prediction.</p>
+            <p>The R-CBM literature acknowledges this; their interventions work in part <em>because</em> the bottleneck is loose enough that gradient still flows around it.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · strict bottleneck β = 0</span><span class="mono">no bypass</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 240" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar8b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+              <marker id="ar8c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            </defs>
+
+            <rect x="40" y="100" width="100" height="40" class="box-plain"/>
+            <text x="90" y="125" text-anchor="middle" class="label">backbone</text>
+
+            <line x1="140" y1="120" x2="180" y2="120" class="arrow-line-new" stroke-width="3" marker-end="url(#ar8b)"/>
+
+            <rect x="180" y="100" width="120" height="40" class="box-new"/>
+            <text x="240" y="124" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">bottleneck (α)</text>
+
+            <line x1="300" y1="120" x2="380" y2="120" class="arrow-line-new" stroke-width="3" marker-end="url(#ar8b)"/>
+
+            <rect x="380" y="100" width="100" height="40" class="box-plain"/>
+            <text x="430" y="125" text-anchor="middle" class="label">ŷ</text>
+
+            <!-- No residual: greyed out / crossed -->
+            <line x1="140" y1="170" x2="380" y2="170" stroke="#9C9279" stroke-width="2" stroke-dasharray="3 3"/>
+            <line x1="240" y1="160" x2="280" y2="180" stroke="#A8362E" stroke-width="2"/>
+            <line x1="280" y1="160" x2="240" y2="180" stroke="#A8362E" stroke-width="2"/>
+            <text x="260" y="200" text-anchor="middle" class="small h-new">β = 0 · direct path disabled</text>
+
+            <text x="20" y="225" class="caption">Every bit of signal must flow through α. Masking M̂ from message passing is <em>guaranteed</em> to drop ŷ — CF check has bite by construction.</text>
+          </svg>
+          <div class="desc">
+            <p>Strict bottleneck $\beta=0$ is the default. The relaxed ablation arm with small learnable $\beta > 0$ (with an $\ell_2$ penalty pulling it toward zero) is reported as a comparison.</p>
+            <p>If strict loses more than ~2 AUROC points vs. BioPathNet, the proposal pivots the headline to relaxed and frames strict as the interpretability-maximum ablation.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 9 — Identifiability funnel                             -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p9">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">9</span>
+      <h2>Identifiability — any sufficient subgraph vs. compound 3-axis constraint</h2>
+      <span class="tldr">solution-space funnel</span>
+    </div>
+    <p class="panel-summary">
+      Existing interpretable-GNN work treats any sufficient subgraph as <em>the</em>
+      explanation — implicit identifiability. But sufficient sets are not unique. The proposal
+      makes identifiability operational: not theorem-grade uniqueness, but a small surviving
+      set under three compounded constraints. Architectural containment shrinks the space
+      first, invariance shrinks it further, sparsity + CF do the final cut.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · sufficient = explanation</span><span class="mono">no uniqueness</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="260" cy="160" rx="240" ry="120" fill="#DCE8E5" stroke="#1F5E5B" stroke-width="1.5"/>
+            <text x="260" y="60" text-anchor="middle" class="label">All subgraphs sufficient for ŷ</text>
+
+            <!-- Several candidate explanation sets shown overlapping -->
+            <ellipse cx="180" cy="160" rx="50" ry="35" fill="none" stroke="#1A1A1A" stroke-width="1.2"/>
+            <text x="180" y="158" text-anchor="middle" class="small mono">M̂_run1</text>
+            <text x="180" y="174" text-anchor="middle" class="tiny">|M|=4</text>
+
+            <ellipse cx="280" cy="170" rx="55" ry="40" fill="none" stroke="#1A1A1A" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <text x="280" y="168" text-anchor="middle" class="small mono">M̂_run2</text>
+            <text x="280" y="184" text-anchor="middle" class="tiny">|M|=5</text>
+
+            <ellipse cx="380" cy="155" rx="45" ry="32" fill="none" stroke="#1A1A1A" stroke-width="1.2" stroke-dotted="2 1"/>
+            <text x="380" y="153" text-anchor="middle" class="small mono">M̂_run3</text>
+            <text x="380" y="168" text-anchor="middle" class="tiny">|M|=4</text>
+
+            <text x="260" y="280" text-anchor="middle" class="caption">Many disjoint subsets are equally sufficient. Different runs, different masks. Pairwise Jaccard ≤ 0.5.</text>
+            <text x="260" y="305" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">"which one is the right answer?" — undefined</text>
+          </svg>
+          <div class="desc">
+            <p>This is the foundational identifiability problem. Counterfactual sufficiency alone is necessary but not sufficient for trust — a set may make the score drop without being biologically meaningful.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · 3 constraints intersect</span><span class="mono">funnel</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ar9b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+            </defs>
+
+            <!-- Funnel shape -->
+            <text x="260" y="28" text-anchor="middle" class="label">Search space, progressively constrained</text>
+
+            <!-- Outer: all reachable -->
+            <ellipse cx="260" cy="70" rx="240" ry="20" fill="#ECEAE2" stroke="#1A1A1A" stroke-width="1"/>
+            <text x="260" y="76" text-anchor="middle" class="small">M₀(g,p) — all reachable nodes · |M₀| ~ thousands</text>
+
+            <line x1="260" y1="92" x2="260" y2="112" class="arrow-line-new" marker-end="url(#ar9b)"/>
+            <text x="280" y="108" class="small h-new">①  hierarchical containment</text>
+
+            <!-- Step 1: pathway-bounded -->
+            <ellipse cx="260" cy="140" rx="180" ry="20" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+            <text x="260" y="146" text-anchor="middle" class="small">∪ members(π) over Π(g,p) · ~50 pathways · ≈ 250 candidate proteins</text>
+
+            <line x1="260" y1="162" x2="260" y2="182" class="arrow-line-new" marker-end="url(#ar9b)"/>
+            <text x="280" y="178" class="small h-new">②  L_inv + L_vrex invariance</text>
+
+            <!-- Step 2: invariance-stable -->
+            <ellipse cx="260" cy="210" rx="120" ry="18" fill="#F2D8D2" stroke="#A8362E" stroke-width="1.5"/>
+            <text x="260" y="215" text-anchor="middle" class="small">env-stable subset · ≤ 5 candidate sets</text>
+
+            <line x1="260" y1="230" x2="260" y2="250" class="arrow-line-new" marker-end="url(#ar9b)"/>
+            <text x="280" y="246" class="small h-new">③  sparsity + L_cf</text>
+
+            <!-- Step 3: load-bearing sparse -->
+            <ellipse cx="260" cy="278" rx="60" ry="18" fill="#A8362E" stroke="#A8362E" stroke-width="2"/>
+            <text x="260" y="283" text-anchor="middle" class="small" fill="#F8F7F2" font-weight="600">1 – 3 surviving sets</text>
+
+            <text x="260" y="312" text-anchor="middle" class="caption">Operational identifiability: small enough surviving set that the answer is meaningful.</text>
+          </svg>
+          <div class="desc">
+            <p><strong>Each constraint is necessary; none is sufficient.</strong> Containment alone leaves multiple sufficient sets within the pathways. Invariance alone, without containment, allows env-stable but biologically-unrelated selections. Sparsity + CF alone produce small but unstable sets.</p>
+            <p>The composition produces 1–3 mediator sets per query, all pathway-contained, all data-source-invariant, all load-bearing.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PANEL 10 — Six-term loss recap                               -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="panel" id="p10">
+  <div class="container">
+    <div class="panel-head">
+      <span class="num">10</span>
+      <h2>Loss function — single-term BCE vs. six-term combined</h2>
+      <span class="tldr">recap</span>
+    </div>
+    <p class="panel-summary">
+      Mapping each panel above to its corresponding loss term. BCE alone is the standard
+      link-prediction loss. The proposal adds five more — three of them novel — each
+      addressing a distinct failure mode that BCE alone cannot fix.
+    </p>
+
+    <div class="compare">
+      <div class="col now">
+        <div class="col-head"><span>CURRENT · 1-term loss</span><span class="mono">L_BCE</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 230" xmlns="http://www.w3.org/2000/svg">
+            <text x="260" y="40" text-anchor="middle" class="label">$ \mathcal{L} = \mathcal{L}_{\text{BCE}} $</text>
+
+            <rect x="60" y="80" width="400" height="50" class="box-now"/>
+            <text x="260" y="100" text-anchor="middle" class="label">L_BCE = − y log ŷ − (1−y) log(1−ŷ)</text>
+            <text x="260" y="116" text-anchor="middle" class="small">link prediction · positive vs. sampled negative pairs</text>
+
+            <text x="260" y="170" text-anchor="middle" class="label">Failure modes left unaddressed:</text>
+            <text x="60" y="190" class="small">→ attention may ignore biological structure</text>
+            <text x="60" y="206" class="small">→ explanations drift across runs &amp; perturbations</text>
+            <text x="60" y="222" class="small">→ hub shortcuts dominate top-k</text>
+          </svg>
+          <div class="desc">
+            <p>BCE is the entire training signal. Whatever interpretability the model has is incidental.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col new">
+        <div class="col-head"><span>PROPOSED · 6-term combined loss</span><span class="mono">L_BCE + Σ λᵢ L_i</span></div>
+        <div class="col-body">
+          <svg viewBox="0 0 520 360" xmlns="http://www.w3.org/2000/svg">
+            <text x="260" y="34" text-anchor="middle" class="label" fill="#A8362E" font-weight="600">$\mathcal{L} = \mathcal{L}_{\text{BCE}} + \lambda_1 \mathcal{L}_{\text{sparse}} + \lambda_2 \mathcal{L}_{\text{path}} + \lambda_3 \mathcal{L}_{\text{cf}} + \lambda_4 \mathcal{L}_{\text{inv}} + \lambda_5 \mathcal{L}_{\text{vrex}}$</text>
+
+            <!-- 6 mini cards stacked -->
+            <g>
+              <rect x="20" y="60" width="480" height="38" fill="#ECEAE2" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="35" y="76" class="small mono" font-weight="600">L_BCE</text>
+              <text x="170" y="76" class="small">prediction loss</text>
+              <text x="320" y="76" class="tiny">(unchanged)</text>
+              <text x="35" y="90" class="tiny">→ panel 0</text>
+
+              <rect x="20" y="105" width="480" height="38" fill="#ECEAE2" stroke="#1A1A1A" stroke-width="1"/>
+              <text x="35" y="121" class="small mono" font-weight="600">λ₁ L_sparse</text>
+              <text x="170" y="121" class="small">attention entropy / ℓ₀ surrogate</text>
+              <text x="320" y="121" class="tiny">forces commitment</text>
+              <text x="35" y="135" class="tiny">→ panel 2</text>
+
+              <rect x="20" y="150" width="480" height="38" class="box-new"/>
+              <text x="35" y="166" class="small mono h-new" font-weight="600">λ₂ L_path</text>
+              <text x="170" y="166" class="small">multi-label CE on α vs. M*(g,p)</text>
+              <text x="320" y="166" class="tiny h-new" font-weight="600">NEW · pathway co-membership</text>
+              <text x="35" y="180" class="tiny">→ panel 3</text>
+
+              <rect x="20" y="195" width="480" height="38" class="box-new"/>
+              <text x="35" y="211" class="small mono h-new" font-weight="600">λ₃ L_cf</text>
+              <text x="170" y="211" class="small">max(0, ŷ − ŷ⁻ − δ)</text>
+              <text x="320" y="211" class="tiny h-new" font-weight="600">NEW · training-time CF</text>
+              <text x="35" y="225" class="tiny">→ panel 4</text>
+
+              <rect x="20" y="240" width="480" height="38" class="box-new"/>
+              <text x="35" y="256" class="small mono h-new" font-weight="600">λ₄ L_inv</text>
+              <text x="170" y="256" class="small">KL(α^{eᵢ} ‖ α^{eⱼ}) summed over env pairs</text>
+              <text x="320" y="256" class="tiny h-new" font-weight="600">NEW · explanation invariance</text>
+              <text x="35" y="270" class="tiny">→ panel 6</text>
+
+              <rect x="20" y="285" width="480" height="38" class="box-new"/>
+              <text x="35" y="301" class="small mono h-new" font-weight="600">λ₅ L_vrex</text>
+              <text x="170" y="301" class="small">Var_e( L_BCE^e )</text>
+              <text x="320" y="301" class="tiny h-new" font-weight="600">NEW · prediction invariance</text>
+              <text x="35" y="315" class="tiny">→ panel 7</text>
+            </g>
+
+            <text x="20" y="346" class="caption">λ₃, λ₄, λ₅ annealed from 0 over the first half of training. Six terms is aggressive — the annealing recipe is itself a methodological contribution.</text>
+          </svg>
+          <div class="desc">
+            <p>Three of the six terms are novel ($\mathcal{L}_{path}, \mathcal{L}_{cf}, \mathcal{L}_{inv}$). $\mathcal{L}_{vrex}$ is from Krueger et al. but is novel in this combination. $\mathcal{L}_{sparse}$ is standard. $\mathcal{L}_{BCE}$ is unchanged.</p>
+            <p>Each new term targets a specific failure mode left by ERM + BCE alone. The intersection — not any single term — is the contribution.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION HEADER — Putting it together                         -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section-header">
+  <div class="container">
+    <div class="lbl">Synthesis</div>
+    <h2>What is the intersection actually doing?</h2>
+    <p>
+      Each panel above can be read in isolation, but the contribution lives in their combined
+      effect on the learned mediator function. A reader collapsing the proposal to any single
+      panel — "it's just a CBM" or "it's just CF training" — misses the <strong>architectural
+      argument</strong>: pathway supervision is what makes the bottleneck's attention
+      <em>interpretable</em>; the CF regularizer is what makes the attention's sparsity
+      <em>load-bearing</em>; hierarchy + invariance are what prevent the learned mediators from
+      being arbitrary among equally-sufficient alternatives. Each piece is necessary; none is
+      sufficient.
+    </p>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- NOTATION                                                     -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="notation" id="notation">
+  <div class="container">
+    <h2>Notation reference</h2>
+    <dl class="notation-grid">
+      <div class="item"><dt>$\mathcal{G} = (V, E, \mathcal{R})$</dt><dd>Knowledge graph with typed entities and Biolink relation types.</dd></div>
+      <div class="item"><dt>$(g, p)$</dt><dd>Query pair: gene $g$, phenotype/disease $p$.</dd></div>
+      <div class="item"><dt>$h_v \in \mathbb{R}^d$</dt><dd>Node embedding from BioPathNet backbone.</dd></div>
+      <div class="item"><dt>$\Pi(g, p)$</dt><dd>Candidate pathway set — Reactome ∪ KEGG pathways containing $g$, $p$, or a $K$-hop neighbor.</dd></div>
+      <div class="item"><dt>$\mathcal{M}_0(g, p)$</dt><dd>Reachability intersection $\text{Reach}_K(g) \cap \text{Reach}_K^{-1}(p)$, $K=2$.</dd></div>
+      <div class="item"><dt>$\mathcal{M}^*(g, p)$</dt><dd>Pathway co-membership set — proxy supervision target for $\mathcal{L}_{\text{path}}$.</dd></div>
+      <div class="item"><dt>$\hat{M}(g, p)$</dt><dd>Predicted top-$k$ mediator set (model output).</dd></div>
+      <div class="item"><dt>$\alpha^{\text{path}}, \alpha^{\text{prot}}$</dt><dd>Pathway- and protein-level sparse attention distributions.</dd></div>
+      <div class="item"><dt>$f_{\phi_1}, f_{\phi_2}$</dt><dd>Pre-sparsemax scoring nets for the two attentions.</dd></div>
+      <div class="item"><dt>$\psi_1(h_g, h_m), \psi_2(h_m, h_p)$</dt><dd>Edge scoring functions in the prediction equation. <em>(Note: the proposal currently reuses $\phi_1, \phi_2$ here — flagged as a notation collision.)</em></dd></div>
+      <div class="item"><dt>$\beta$</dt><dd>Direct-path weight. $\beta = 0$ for strict bottleneck.</dd></div>
+      <div class="item"><dt>$\delta$</dt><dd>CF margin — required score drop when $\hat{M}$ is masked.</dd></div>
+      <div class="item"><dt>$E$</dt><dd>Set of environments — 6 primary (data-source held-out) + 10 random bootstrap.</dd></div>
+      <div class="item"><dt>$\lambda_1, \dots, \lambda_5$</dt><dd>Loss weights. $\lambda_3, \lambda_4, \lambda_5$ annealed 0 → target.</dd></div>
+      <div class="item"><dt>top-$k_1$, top-$k_2$</dt><dd>Pathway-level (=3) and protein-level (=5) attention truncations.</dd></div>
+      <div class="item"><dt>$\hat{y}, \hat{y}^{-\hat{M}}$</dt><dd>Score on full graph, score with $\hat{M}$ edges masked.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- FOOTER                                                       -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<footer>
+  <div class="container">
+    Source: <code>/home/hodgesf/Desktop/school/papers/proposal.md</code> · 10 innovations diagrammed · current vs. proposed.
+  </div>
+</footer>
+
+</body>
+</html>

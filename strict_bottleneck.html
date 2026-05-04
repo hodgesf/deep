@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§ 8 Strict bottleneck (β = 0) — step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <nav class="crumbs"><a href="index.html">index</a><span class="sep">›</span> § 8 strict bottleneck</nav>
+    <div class="meta"><span class="now-tag">CURRENT</span>residual / skip allowed &nbsp;·&nbsp;<span class="new-tag">PROPOSED</span>strict β = 0 (no bypass)</div>
+    <h1>§ 8 · Strict bottleneck (β = 0) — step by step</h1>
+    <p>The architectural choice that makes the CF check meaningful. With $\beta = 0$, every bit of signal must flow through the mediator layer — removing predicted mediators is <em>guaranteed</em> to drop the score.</p>
+  </div>
+</header>
+
+<section class="phase-banner now"><div class="container"><div class="lbl">CURRENT</div><h2>Typical interpretable architectures keep a residual path</h2></div></section>
+
+<section class="step now" id="sb_now">
+  <div class="container">
+    <div class="step-head"><span class="step-num">RES</span><h3>Bottleneck + residual · most signal flows around</h3><span class="tag">cosmetic</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="sb-now-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker></defs>
+
+          <rect x="40" y="100" width="120" height="40" class="box-plain"/>
+          <text x="100" y="125" text-anchor="middle" class="lbl-b">backbone</text>
+
+          <line x1="160" y1="120" x2="200" y2="80" class="ar" marker-end="url(#sb-now-ar)"/>
+          <rect x="200" y="60" width="160" height="40" class="box-now"/>
+          <text x="280" y="84" text-anchor="middle" class="lbl-b">bottleneck (α)</text>
+
+          <line x1="360" y1="80" x2="440" y2="115" class="ar" marker-end="url(#sb-now-ar)"/>
+
+          <line x1="160" y1="125" x2="440" y2="125" class="ar" stroke-width="3.5" marker-end="url(#sb-now-ar)"/>
+          <text x="290" y="143" text-anchor="middle" class="sm">+ β · ψ_direct(h_g, h_p)   ← residual · large weight</text>
+
+          <rect x="440" y="100" width="100" height="40" class="box-plain"/>
+          <text x="490" y="125" text-anchor="middle" class="lbl-b">ŷ</text>
+
+          <text x="20" y="200" class="cap">If you delete the bottleneck output, ŷ barely changes · the residual carried most of the signal.</text>
+          <text x="20" y="218" class="cap">Faithfulness collapses · the "interpretation" was never load-bearing.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="phase-banner new"><div class="container"><div class="lbl">PROPOSED · 5 STEPS</div><h2>Strict β = 0 · all signal flows through the mediator layer</h2></div></section>
+
+<section class="step new" id="sb1">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SB1</span><h3>The scoring equation, with β isolated</h3><span class="tag">prediction formula</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">ŷ = bottleneck_score(α, h)  +  β · ψ_direct(h_g, h_p)</text>
+
+          <rect x="20" y="60" width="320" height="100" class="box-new"/>
+          <text x="180" y="84" text-anchor="middle" class="lbl-b">bottleneck_score</text>
+          <text x="40" y="106" class="sm">= Σ_π α^path_π · Σ_m α^prot_m</text>
+          <text x="40" y="124" class="sm">  · ψ₁(h_g, h_m) · ψ₂(h_m, h_p)</text>
+          <text x="40" y="142" class="ti">always present, depends on α</text>
+
+          <rect x="380" y="60" width="320" height="100" class="box-new"/>
+          <text x="540" y="84" text-anchor="middle" class="lbl-b">β · ψ_direct(h_g, h_p)</text>
+          <text x="400" y="106" class="sm">β = 0 (strict)  ← default</text>
+          <text x="400" y="124" class="sm">β &gt; 0 small (relaxed) ← ablation</text>
+          <text x="400" y="142" class="ti">when β = 0, this term contributes 0</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sb2">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SB2</span><h3>Two arms · strict (β=0) is the default</h3><span class="tag">two regimes</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="40" width="320" height="160" class="box-new"/>
+          <text x="180" y="62" text-anchor="middle" class="lbl-b">Strict bottleneck</text>
+          <text x="40" y="88" class="sm">β = 0  (frozen Python constant)</text>
+          <text x="40" y="106" class="sm">β.requires_grad = False</text>
+          <text x="40" y="128" class="sm">→ ψ_direct never contributes</text>
+          <text x="40" y="146" class="sm">→ no parameter learning for it</text>
+          <text x="40" y="166" class="ti">primary headline configuration</text>
+          <text x="40" y="186" class="ti">CF check has bite by construction</text>
+
+          <rect x="380" y="40" width="320" height="160" class="box-new"/>
+          <text x="540" y="62" text-anchor="middle" class="lbl-b">Relaxed bottleneck (ablation)</text>
+          <text x="400" y="88" class="sm">β = small learnable scalar (init 0.01)</text>
+          <text x="400" y="106" class="sm">β.requires_grad = True</text>
+          <text x="400" y="124" class="sm">+ ℓ₂ penalty pulling β toward 0</text>
+          <text x="400" y="146" class="sm">→ ψ_direct trained alongside</text>
+          <text x="400" y="166" class="ti">fallback if strict loses too much AUROC</text>
+          <text x="400" y="186" class="ti">interpretability trade for accuracy</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sb3">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SB3</span><h3>What strict β = 0 guarantees</h3><span class="tag">implication</span></div>
+    <p class="step-summary">If $\beta = 0$, every bit of $\hat{y}$ comes from the bottleneck term. So removing all mediators ($\alpha = 0$ everywhere) gives $\hat{y} = 0$. The CF check is meaningful: the score <em>must</em> drop when mediators are masked.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">ŷ_no_mediators = 0 · bottleneck_score + 0 · ψ_direct = 0</text>
+
+          <text x="20" y="80" class="lbl-b">For any ŷ &gt; 0, removing mediators must drop ŷ to 0 (or close).</text>
+
+          <text x="20" y="120" class="lbl-b">In the relaxed case (β &gt; 0):</text>
+          <text x="20" y="140" class="sm">ŷ_no_mediators = β · ψ_direct(h_g, h_p)   ← can still be high</text>
+          <text x="20" y="160" class="sm">L_cf is harder to satisfy · the bottleneck has competition</text>
+
+          <text x="20" y="200" class="cap">Strict β = 0 is what allows the proposal to claim "removing M̂ <em>necessarily</em> reduces ŷ."</text>
+          <text x="20" y="218" class="cap">Without it, the CF margin loss could be satisfied while ψ_direct does most of the work.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sb4">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SB4</span><h3>Risk · strict bottleneck may hurt predictive accuracy</h3><span class="tag">trade-off</span></div>
+    <p class="step-summary">If pathway-grounded mediators capture &lt; 100% of the signal, strict cannot reach the accuracy of a less-restricted model. Pragmatic threshold (per proposal §8): if AUROC drops &gt;2 points vs. BioPathNet, pivot to relaxed.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">Decision tree from §8 risk mitigation:</text>
+
+          <rect x="40" y="60" width="240" height="50" class="box-new"/>
+          <text x="160" y="80" text-anchor="middle" class="lbl-b">train strict (β = 0)</text>
+          <text x="160" y="98" text-anchor="middle" class="ti">primary headline run</text>
+
+          <text x="290" y="90" class="lbl">if Δ AUROC &gt; 2 pts:</text>
+
+          <rect x="440" y="60" width="240" height="50" class="box-new"/>
+          <text x="560" y="80" text-anchor="middle" class="lbl-b">pivot to relaxed</text>
+          <text x="560" y="98" text-anchor="middle" class="ti">strict becomes ablation</text>
+
+          <text x="40" y="160" class="lbl-b">Reporting strategy:</text>
+          <text x="40" y="180" class="sm">→ if strict ≈ BioPathNet, headline is "near-full performance + faithful explanations"</text>
+          <text x="40" y="198" class="sm">→ if relaxed ≈ BioPathNet but strict suffers, headline shifts: "interpretability-maximum point"</text>
+          <text x="40" y="216" class="sm">→ either way, both arms are reported</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sb5">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SB5</span><h3>Why this is unusual · most "bottleneck" models keep the residual</h3><span class="tag">positioning</span></div>
+    <p class="step-summary">R-CBMs, Concept Bottleneck Models, and most attribution-style architectures all have residual paths that let signal bypass the bottleneck. The proposal's strict variant is unusually committed.</p>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">Method                        β behavior</text>
+          <text x="20" y="60" class="sm">────────────────────────     ─────────────────────</text>
+          <text x="20" y="80" class="sm">R-CBMs (Barbiero 2024)        residual present, β learnable, no penalty</text>
+          <text x="20" y="98" class="sm">Concept Bottleneck Models     learnable, often dominant</text>
+          <text x="20" y="116" class="sm">TxGNN                         no explicit β · score head independent of explainer</text>
+          <text x="20" y="134" class="sm">SHEPHERD                      no bottleneck · ranker + retrieval</text>
+          <text x="20" y="156" class="sm" fill="#A8362E">This proposal (strict)        β = 0 hard · no path for signal to bypass mediators</text>
+          <text x="20" y="174" class="sm" fill="#A8362E">This proposal (relaxed)       β small, ℓ₂ penalty pulls toward 0 · fallback only</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    § 8 strict bottleneck · 5 steps · <a href="vrex.html">← § 7</a> · <a href="index.html">index</a> · <a href="identifiability.html">§ 9 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

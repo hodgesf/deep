@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§ 10 Six-term loss — recap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <nav class="crumbs"><a href="index.html">index</a><span class="sep">›</span> § 10 six-term loss</nav>
+    <div class="meta"><span class="now-tag">CURRENT</span>1-term loss (BCE) &nbsp;·&nbsp;<span class="new-tag">PROPOSED</span>6-term combined</div>
+    <h1>§ 10 · Six-term loss — recap</h1>
+    <p>Each loss term in one place, with what it does, what parameters it touches, when it fires, and the cross-link to its detailed explainer.</p>
+  </div>
+</header>
+
+<section class="phase-banner now"><div class="container"><div class="lbl">CURRENT</div><h2>L = L_BCE — single term</h2></div></section>
+
+<section class="step now" id="sl_now">
+  <div class="container">
+    <div class="step-head"><span class="step-num">L₀</span><h3>Standard pipeline · BCE only</h3><span class="tag">baseline</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">L = L_BCE = -mean[y log ŷ + (1-y) log(1-ŷ)]</text>
+          <text x="20" y="80" class="cap">All learning signal comes from "did we predict the link correctly?" · attention has no separate target.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="phase-banner new"><div class="container"><div class="lbl">PROPOSED · 6 terms</div><h2>Combined objective with three novel terms (L_path, L_cf, L_inv)</h2></div></section>
+
+<section class="step new" id="sl_total">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SUM</span><h3>The combined objective</h3><span class="tag">overview</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">L = L_BCE + λ₁ L_sparse + λ₂ L_path + λ₃(t) L_cf + λ₄(t) L_inv + λ₅(t) L_vrex</text>
+
+          <text x="20" y="80" class="sm">λ₁ = 0.01 (fixed)</text>
+          <text x="20" y="98" class="sm">λ₂ = 1.0  (fixed)</text>
+          <text x="20" y="116" class="sm">λ₃(t): 0 → 0.5 over first half of training</text>
+          <text x="20" y="134" class="sm">λ₄(t): 0 → 0.3 over first half of training (after λ₃ ramps)</text>
+          <text x="20" y="152" class="sm">λ₅(t): 0 → 0.1 over first half of training (after λ₄ ramps)</text>
+
+          <text x="20" y="186" class="cap">Three novel terms (L_path, L_cf, L_inv); L_vrex is reused from Krueger 2021; L_BCE and L_sparse are standard.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl1">
+  <div class="container">
+    <div class="step-head"><span class="step-num">L_BCE</span><h3>Term 1 · binary cross-entropy</h3><span class="tag">prediction</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">L_BCE = -mean[y log ŷ + (1-y) log(1-ŷ)]</text>
+
+          <rect x="20" y="60" width="680" height="120" class="box-new"/>
+          <text x="40" y="84" class="sm">type:        standard task loss · fixed weight 1.0</text>
+          <text x="40" y="102" class="sm">when:        every batch · every pair</text>
+          <text x="40" y="120" class="sm">touches:     θ_backbone, θ_score head, ψ₁, ψ₂, f_φ₁, f_φ₂ via α</text>
+          <text x="40" y="138" class="sm">cost:        single forward pass</text>
+          <text x="40" y="156" class="sm">novelty:     no — standard link prediction</text>
+        </svg>
+      </div>
+      <div class="info">
+        <p>This is the term every link-prediction model has. Without it, the model is not a predictor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl2">
+  <div class="container">
+    <div class="step-head"><span class="step-num">λ₁ L_sparse</span><h3>Term 2 · sparsity penalty</h3><span class="tag">attention shape</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">L_sparse = H(α^path) + γ_s · H(α^prot)</text>
+
+          <rect x="20" y="60" width="680" height="120" class="box-new"/>
+          <text x="40" y="84" class="sm">type:        entropy / ℓ₀ surrogate · fixed weight λ₁ ≈ 0.01</text>
+          <text x="40" y="102" class="sm">when:        every batch · every pair</text>
+          <text x="40" y="120" class="sm">touches:     f_φ₁, f_φ₂ (the attention scoring nets)</text>
+          <text x="40" y="138" class="sm">cost:        elementwise op on α tensors · negligible</text>
+          <text x="40" y="156" class="sm">novelty:     no — standard sparse-attention regularizer</text>
+        </svg>
+      </div>
+      <div class="info">
+        <p>Sparsemax already produces hard zeros, but L_sparse penalizes pre-sparsemax logits that would otherwise spread mass. Helps stabilize the support across batches.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl3">
+  <div class="container">
+    <div class="step-head"><span class="step-num">λ₂ L_path</span><h3>Term 3 · pathway co-membership · NEW</h3><span class="tag">→ § 3</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">L_path = -Σ_m 𝟙[m ∈ M*(g,p)] log p(m | g, p)</text>
+
+          <rect x="20" y="60" width="680" height="120" class="box-new"/>
+          <text x="40" y="84" class="sm">type:        multi-label CE · fixed weight λ₂ ≈ 1.0</text>
+          <text x="40" y="102" class="sm">when:        every batch · only on pairs with non-empty M* (~15-25%)</text>
+          <text x="40" y="120" class="sm">touches:     f_φ₁, f_φ₂ via marginal p(m | g, p)</text>
+          <text x="40" y="138" class="sm">cost:        single elementwise CE op · cheap</text>
+          <text x="40" y="156" class="sm" fill="#A8362E">novelty:     YES — direct biology supervision on attention</text>
+        </svg>
+      </div>
+      <div class="info">
+        <p>The only term that ties α to <em>biology</em>. See <a href="pathway_supervision.html">§ 3 detailed walkthrough</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl4">
+  <div class="container">
+    <div class="step-head"><span class="step-num">λ₃(t) L_cf</span><h3>Term 4 · counterfactual margin · NEW</h3><span class="tag">→ § 4</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">L_cf = max(0, ŷ − ŷ⁻ − δ)</text>
+
+          <rect x="20" y="60" width="680" height="160" class="box-new"/>
+          <text x="40" y="84" class="sm">type:        hinge margin · weight λ₃(t) anneals 0 → 0.5</text>
+          <text x="40" y="102" class="sm">when:        every batch · only on ~25% of positives (cost mitigation)</text>
+          <text x="40" y="120" class="sm">touches:     θ_backbone (via fwd A AND fwd B), ψ₁, ψ₂ via fwd A</text>
+          <text x="40" y="138" class="sm">cost:        +1 forward pass on masked graph · ~doubles per-step cost</text>
+          <text x="40" y="156" class="sm" fill="#A8362E">novelty:     YES — counterfactual as training-time loss</text>
+          <text x="40" y="178" class="sm">stability:   detach M̂ before mask · EMA on M̂ if unstable</text>
+          <text x="40" y="196" class="sm">              · anneal λ₃ from 0 over first half of training</text>
+        </svg>
+      </div>
+      <div class="info">
+        <p>Where the model is forced to make its own attention load-bearing. See <a href="counterfactual.html">§ 4 detailed walkthrough</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl5">
+  <div class="container">
+    <div class="step-head"><span class="step-num">λ₄(t) L_inv</span><h3>Term 5 · attention invariance · NEW</h3><span class="tag">→ § 6</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">L_inv = KL(α^path,(eᵢ) ‖ α^path,(eⱼ)) + γ KL(α^prot,(eᵢ) ‖ α^prot,(eⱼ))</text>
+
+          <rect x="20" y="60" width="680" height="140" class="box-new"/>
+          <text x="40" y="84" class="sm">type:        cross-env KL divergence · weight λ₄(t) anneals 0 → 0.3</text>
+          <text x="40" y="102" class="sm">when:        every batch · across one (eᵢ, eⱼ) sampled pair</text>
+          <text x="40" y="120" class="sm">touches:     f_φ₁, f_φ₂ · embeddings via backbone</text>
+          <text x="40" y="138" class="sm">cost:        +1 forward pass on env eⱼ · ~doubles per-step cost</text>
+          <text x="40" y="156" class="sm" fill="#A8362E">novelty:     YES — explanation-level invariance</text>
+          <text x="40" y="178" class="sm">stability:   anneals after L_cf · attention must shape up first</text>
+        </svg>
+      </div>
+      <div class="info">
+        <p>The mechanism that targets explanation drift across data-source perturbations. See <a href="explanation_invariance.html">§ 6 detailed walkthrough</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl6">
+  <div class="container">
+    <div class="step-head"><span class="step-num">λ₅(t) L_vrex</span><h3>Term 6 · V-REx prediction invariance</h3><span class="tag">→ § 7</span></div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="36" class="lbl-b">L_vrex = Var_e(L_BCE^(e))</text>
+
+          <rect x="20" y="60" width="680" height="140" class="box-new"/>
+          <text x="40" y="84" class="sm">type:        risk variance penalty · weight λ₅(t) anneals 0 → 0.1</text>
+          <text x="40" y="102" class="sm">when:        every batch · uses both env losses already computed</text>
+          <text x="40" y="120" class="sm">touches:     θ_backbone, ψ₁, ψ₂ · the predictor</text>
+          <text x="40" y="138" class="sm">cost:        free — just var() on existing loss tensor</text>
+          <text x="40" y="156" class="sm">novelty:     reuses Krueger et al. 2021 · novel only in this combination</text>
+          <text x="40" y="178" class="sm">stability:   anneals last · benefits from L_cf and L_inv shaping the model first</text>
+        </svg>
+      </div>
+      <div class="info">
+        <p>Catches a different failure mode from L_inv: a model could have invariant α but still fit env-specific shortcuts in the predictor head. See <a href="vrex.html">§ 7 detailed walkthrough</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step new" id="sl_anneal">
+  <div class="container">
+    <div class="step-head"><span class="step-num">SCH</span><h3>Annealing schedule visualization</h3><span class="tag">curriculum</span></div>
+    <div class="step-body full">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <line x1="60" y1="280" x2="660" y2="280" stroke="#1A1A1A" stroke-width="1.2"/>
+          <line x1="60" y1="40" x2="60" y2="280" stroke="#1A1A1A" stroke-width="1.2"/>
+
+          <text x="55" y="48" text-anchor="end" class="ti">λ</text>
+          <text x="55" y="285" text-anchor="end" class="ti">0</text>
+
+          <text x="60" y="300" class="ti">epoch 0</text>
+          <text x="660" y="300" text-anchor="end" class="ti">epoch N</text>
+          <text x="360" y="300" text-anchor="middle" class="ti">epoch N/2</text>
+
+          <line x1="60" y1="40" x2="660" y2="40" stroke="#1A1A1A" stroke-width="0.6" stroke-dasharray="2 2"/>
+          <text x="55" y="44" text-anchor="end" class="ti">target</text>
+
+          <!-- λ_BCE always 1.0 -->
+          <line x1="60" y1="60" x2="660" y2="60" stroke="#1A1A1A" stroke-width="2"/>
+          <text x="200" y="55" class="sm">λ_BCE = 1.0 · always on</text>
+
+          <!-- λ_sparse 0.01 always -->
+          <line x1="60" y1="265" x2="660" y2="265" stroke="#1F5E5B" stroke-width="2"/>
+          <text x="200" y="261" class="sm" fill="#1F5E5B">λ₁ = 0.01 · always on</text>
+
+          <!-- λ_path 1.0 always but masked -->
+          <line x1="60" y1="80" x2="660" y2="80" stroke="#A8362E" stroke-width="2"/>
+          <text x="200" y="75" class="sm" fill="#A8362E">λ₂ L_path = 1.0 · always (masked when M* empty)</text>
+
+          <!-- λ_cf ramp -->
+          <path d="M 60 280 L 110 280 L 360 130 L 660 130" fill="none" stroke="#A8362E" stroke-width="2"/>
+          <text x="430" y="125" class="sm" fill="#A8362E">λ₃ L_cf · ramp first</text>
+
+          <!-- λ_inv ramp -->
+          <path d="M 60 280 L 180 280 L 360 165 L 660 165" fill="none" stroke="#B07320" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="430" y="160" class="sm" fill="#B07320">λ₄ L_inv · ramp second</text>
+
+          <!-- λ_vrex ramp -->
+          <path d="M 60 280 L 240 280 L 360 200 L 660 200" fill="none" stroke="#1F5E5B" stroke-width="2" stroke-dasharray="2 2"/>
+          <text x="430" y="195" class="sm" fill="#1F5E5B">λ₅ L_vrex · ramp third</text>
+
+          <line x1="360" y1="40" x2="360" y2="280" stroke="#1A1A1A" stroke-width="0.6" stroke-dasharray="2 2"/>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Why staggered</h4>
+        <p>The model first must build a useful α via BCE + L_path. Then L_cf can sharpen it. Then L_inv stabilizes it across envs. Then L_vrex fine-tunes the predictor's robustness. Trying to enforce all six simultaneously from epoch 0 → degenerate attention.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    § 10 six-term loss · 6 terms + schedule · <a href="identifiability.html">← § 9</a> · <a href="index.html">index</a>
+  </div>
+</footer>
+
+</body>
+</html>

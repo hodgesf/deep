@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project TODO · pathway-supervised mediator GNN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="container">
+    <nav class="crumbs"><a href="index.html">index</a><span class="sep">›</span> todo</nav>
+    <div class="meta">
+      <span class="new-tag">SCOPE</span> NLP project · ~4 weeks · pathway-supervised baseline
+    </div>
+    <h1>Project TODO · check items off as you go</h1>
+    <p>State persists in your browser's localStorage — close the tab, come back, your progress is still here. Same browser, same machine, same domain only.</p>
+    <div class="todo-summary">
+      <div class="todo-progress" aria-label="overall progress">
+        <div class="todo-progress-bar" id="progress-bar"></div>
+      </div>
+      <span class="todo-counter" id="progress">0 / 53</span>
+      <span class="todo-pct" id="progress-pct">0%</span>
+      <button id="reset-btn" type="button">Reset all</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- ───── A · Data ───── -->
+<section class="todo-section">
+  <h2><span class="label-letter">A</span>Data pipeline <span class="progress-mini" data-section="a">0 / 15</span></h2>
+  <div class="meta">≈ 4 days · KG + pathway data + per-pair candidate caches</div>
+  <ol class="todo-list">
+    <li><label><input type="checkbox" data-id="a1"><span class="ix">1.</span><span class="text">Decide KG scope (full RDKG / subset / Hetionet)</span></label></li>
+    <li><label><input type="checkbox" data-id="a2"><span class="ix">2.</span><span class="text">Confirm or create 70/15/15 train/val/test pair split</span></label></li>
+    <li><label><input type="checkbox" data-id="a3"><span class="ix">3.</span><span class="text">Implement DataLoader with type-matched negative sampling</span></label></li>
+    <li><label><input type="checkbox" data-id="a4"><span class="ix">4.</span><span class="text">Download Reactome (GMT format)</span></label></li>
+    <li><label><input type="checkbox" data-id="a5"><span class="ix">5.</span><span class="text">Download KEGG pathway data (REST or JSON)</span></label></li>
+    <li><label><input type="checkbox" data-id="a6"><span class="ix">6.</span><span class="text">Parse Reactome / KEGG into uniform {pathway_id → [member_ids]} dict</span></label></li>
+    <li><label><input type="checkbox" data-id="a7"><span class="ix">7.</span><span class="text">Map pathway member symbols → KG node IDs</span></label></li>
+    <li><label><input type="checkbox" data-id="a8"><span class="ix">8.</span><span class="text">Save pathway_to_members.pkl</span></label></li>
+    <li><label><input type="checkbox" data-id="a9"><span class="ix">9.</span><span class="text">Build & save node_to_pathways.pkl (inverse index)</span></label></li>
+    <li><label><input type="checkbox" data-id="a10"><span class="ix">10.</span><span class="text">For each training pair, compute Π(g, p)</span></label></li>
+    <li><label><input type="checkbox" data-id="a11"><span class="ix">11.</span><span class="text">For each training pair, compute M₀(g, p) = Reach_K(g) ∩ Reach_K⁻¹(p)</span></label></li>
+    <li><label><input type="checkbox" data-id="a12"><span class="ix">12.</span><span class="text">For each training pair, compute members(π) ∩ M₀ per π</span></label></li>
+    <li><label><input type="checkbox" data-id="a13"><span class="ix">13.</span><span class="text">For each training pair, compute M*(g, p) and has_supervision flag</span></label></li>
+    <li><label><input type="checkbox" data-id="a14"><span class="ix">14.</span><span class="text">Serialize per-pair bundle to cache/pairs/{hash}.pkl</span></label></li>
+    <li><label><input type="checkbox" data-id="a15"><span class="ix">15.</span><span class="text">Print coverage stats — should be ~40-60% Π non-empty, ~15-25% M* non-empty</span></label></li>
+  </ol>
+  <div class="todo-checkpoint"><span class="lbl">Checkpoint</span>You can load any (g, p) pair and get back its candidate sets in O(disk read) time.</div>
+</section>
+
+<!-- ───── B · Baseline ───── -->
+<section class="todo-section">
+  <h2><span class="label-letter">B</span>Baseline link predictor <span class="progress-mini" data-section="b">0 / 7</span></h2>
+  <div class="meta">≈ 3 days · BCE only · trivial baseline</div>
+  <ol class="todo-list">
+    <li><label><input type="checkbox" data-id="b1"><span class="ix">16.</span><span class="text">Implement R-GCN backbone (PyTorch Geometric has it built-in)</span></label></li>
+    <li><label><input type="checkbox" data-id="b2"><span class="ix">17.</span><span class="text">Implement DistMult or bilinear scoring head</span></label></li>
+    <li><label><input type="checkbox" data-id="b3"><span class="ix">18.</span><span class="text">Implement BCE training loop with Adam optimizer</span></label></li>
+    <li><label><input type="checkbox" data-id="b4"><span class="ix">19.</span><span class="text">Add validation eval every N epochs</span></label></li>
+    <li><label><input type="checkbox" data-id="b5"><span class="ix">20.</span><span class="text">Train baseline to convergence (~50 epochs)</span></label></li>
+    <li><label><input type="checkbox" data-id="b6"><span class="ix">21.</span><span class="text">Evaluate AUROC, AUPRC, MRR, Hits@10 on test split</span></label></li>
+    <li><label><input type="checkbox" data-id="b7"><span class="ix">22.</span><span class="text">Save baseline_bce.pt + log results</span></label></li>
+  </ol>
+  <div class="todo-checkpoint"><span class="lbl">Checkpoint</span>Baseline AUROC matches what the teammate calls "trivial" — call this number.</div>
+</section>
+
+<!-- ───── C · Bottleneck ───── -->
+<section class="todo-section">
+  <h2><span class="label-letter">C</span>Hierarchical bottleneck <span class="progress-mini" data-section="c">0 / 12</span></h2>
+  <div class="meta">≈ 5 days · two-level sparsemax attention · no L_path yet</div>
+  <ol class="todo-list">
+    <li><label><input type="checkbox" data-id="c1"><span class="ix">23.</span><span class="text">Initialize pathway embeddings h_π (mean-pool of members or learned)</span></label></li>
+    <li><label><input type="checkbox" data-id="c2"><span class="ix">24.</span><span class="text">Implement f_φ₁ MLP: [h_g; h_π; h_p] → scalar pathway logit</span></label></li>
+    <li><label><input type="checkbox" data-id="c3"><span class="ix">25.</span><span class="text">Implement f_φ₂ MLP: [h_g; h_m; h_p; h_π] → scalar protein logit</span></label></li>
+    <li><label><input type="checkbox" data-id="c4"><span class="ix">26.</span><span class="text">Apply sparsemax + top-k₁=3 to pathway logits → α^path</span></label></li>
+    <li><label><input type="checkbox" data-id="c5"><span class="ix">27.</span><span class="text">Apply sparsemax + top-k₂=5 within each selected pathway → α^prot</span></label></li>
+    <li><label><input type="checkbox" data-id="c6"><span class="ix">28.</span><span class="text">Implement decomposed scoring: ŷ = Σ α^path · Σ α^prot · ψ₁ · ψ₂</span></label></li>
+    <li><label><input type="checkbox" data-id="c7"><span class="ix">29.</span><span class="text">Implement ψ₁(h_g, h_m), ψ₂(h_m, h_p) edge scoring (bilinear or MLP)</span></label></li>
+    <li><label><input type="checkbox" data-id="c8"><span class="ix">30.</span><span class="text">Set β = 0 (strict bottleneck, no direct path)</span></label></li>
+    <li><label><input type="checkbox" data-id="c9"><span class="ix">31.</span><span class="text">Implement L_sparse entropy penalty on both α levels</span></label></li>
+    <li><label><input type="checkbox" data-id="c10"><span class="ix">32.</span><span class="text">Train with L_BCE + λ₁ L_sparse (λ₁ = 0.01)</span></label></li>
+    <li><label><input type="checkbox" data-id="c11"><span class="ix">33.</span><span class="text">Verify AUROC within 2 pts of baseline</span></label></li>
+    <li><label><input type="checkbox" data-id="c12"><span class="ix">34.</span><span class="text">Save bottleneck_no_path.pt</span></label></li>
+  </ol>
+  <div class="todo-checkpoint"><span class="lbl">Checkpoint</span>Model runs end-to-end, attention produces sparse outputs, accuracy holds.</div>
+</section>
+
+<!-- ───── D · Pathway supervision ───── -->
+<section class="todo-section">
+  <h2><span class="label-letter">D</span>Pathway supervision (L_path) <span class="progress-mini" data-section="d">0 / 7</span></h2>
+  <div class="meta">≈ 3 days · the novel term · multi-label CE on attention marginal</div>
+  <ol class="todo-list">
+    <li><label><input type="checkbox" data-id="d1"><span class="ix">35.</span><span class="text">Compute marginal p(m | g, p) = Σ_π α^path_π · α^prot_{m,π}</span></label></li>
+    <li><label><input type="checkbox" data-id="d2"><span class="ix">36.</span><span class="text">Build target vector y_path ∈ {0,1} from cached M*</span></label></li>
+    <li><label><input type="checkbox" data-id="d3"><span class="ix">37.</span><span class="text">Implement L_path = -Σ_{m∈M*} log p(m | g, p)</span></label></li>
+    <li><label><input type="checkbox" data-id="d4"><span class="ix">38.</span><span class="text">Mask out pairs with has_supervision = False</span></label></li>
+    <li><label><input type="checkbox" data-id="d5"><span class="ix">39.</span><span class="text">Add to total loss: L = L_BCE + λ₁ L_sparse + λ₂ L_path (λ₂ = 1.0)</span></label></li>
+    <li><label><input type="checkbox" data-id="d6"><span class="ix">40.</span><span class="text">Train full model to convergence</span></label></li>
+    <li><label><input type="checkbox" data-id="d7"><span class="ix">41.</span><span class="text">Save full.pt</span></label></li>
+  </ol>
+  <div class="todo-checkpoint"><span class="lbl">Checkpoint</span>Training converges, top-k mediators start landing in pathway co-members.</div>
+</section>
+
+<!-- ───── E · Evaluation ───── -->
+<section class="todo-section">
+  <h2><span class="label-letter">E</span>Evaluation <span class="progress-mini" data-section="e">0 / 7</span></h2>
+  <div class="meta">≈ 3 days · ablation table + qualitative case studies</div>
+  <ol class="todo-list">
+    <li><label><input type="checkbox" data-id="e1"><span class="ix">42.</span><span class="text">Implement pathway-recall@k metric</span></label></li>
+    <li><label><input type="checkbox" data-id="e2"><span class="ix">43.</span><span class="text">Run baseline_bce.pt on test set → metrics row 1</span></label></li>
+    <li><label><input type="checkbox" data-id="e3"><span class="ix">44.</span><span class="text">Run bottleneck_no_path.pt on test set → metrics row 2</span></label></li>
+    <li><label><input type="checkbox" data-id="e4"><span class="ix">45.</span><span class="text">Run full.pt on test set → metrics row 3</span></label></li>
+    <li><label><input type="checkbox" data-id="e5"><span class="ix">46.</span><span class="text">Build comparison table (3 rows × {AUROC, MRR, recall@5, recall@15})</span></label></li>
+    <li><label><input type="checkbox" data-id="e6"><span class="ix">47.</span><span class="text">Pick 1–2 known rare-disease pairs for qualitative case study</span></label></li>
+    <li><label><input type="checkbox" data-id="e7"><span class="ix">48.</span><span class="text">Print top-k mediators per case study, eyeball biological sense</span></label></li>
+  </ol>
+  <div class="todo-checkpoint"><span class="lbl">Checkpoint</span>Table tells a story — full method matches AUROC and beats others on pathway-recall@k.</div>
+</section>
+
+<!-- ───── F · Write-up ───── -->
+<section class="todo-section">
+  <h2><span class="label-letter">F</span>Write-up <span class="progress-mini" data-section="f">0 / 5</span></h2>
+  <div class="meta">≈ 4 days · methods + results + discussion + reproducibility</div>
+  <ol class="todo-list">
+    <li><label><input type="checkbox" data-id="f1"><span class="ix">49.</span><span class="text">Draft methods section (architecture + losses + data)</span></label></li>
+    <li><label><input type="checkbox" data-id="f2"><span class="ix">50.</span><span class="text">Draft results section (table from #46 + case study from #48)</span></label></li>
+    <li><label><input type="checkbox" data-id="f3"><span class="ix">51.</span><span class="text">Draft discussion (proxy-supervision caveat, what's left out)</span></label></li>
+    <li><label><input type="checkbox" data-id="f4"><span class="ix">52.</span><span class="text">Write README with train.py / eval.py invocations</span></label></li>
+    <li><label><input type="checkbox" data-id="f5"><span class="ix">53.</span><span class="text">Final code cleanup, push to repo</span></label></li>
+  </ol>
+  <div class="todo-checkpoint"><span class="lbl">Checkpoint</span>Report compiles, code runs end-to-end on a fresh checkout. Submitted.</div>
+</section>
+
+</div>
+
+<footer>
+  <div class="container">
+    Local progress saved to your browser only · works offline · clears with site data.
+    &nbsp;·&nbsp; <a href="index.html">back to index</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var STORAGE_PREFIX = 'todo_v1_';
+  var checkboxes = document.querySelectorAll('input[type="checkbox"][data-id]');
+
+  function updateProgress() {
+    var total = checkboxes.length;
+    var done = 0;
+    checkboxes.forEach(function (cb) { if (cb.checked) done += 1; });
+
+    document.getElementById('progress').textContent = done + ' / ' + total;
+    var pct = total > 0 ? (done / total) * 100 : 0;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-pct').textContent = Math.round(pct) + '%';
+
+    // Per-section mini progress
+    var sections = ['a', 'b', 'c', 'd', 'e', 'f'];
+    sections.forEach(function (s) {
+      var sectionCBs = document.querySelectorAll('input[data-id^="' + s + '"]');
+      var sectionDone = 0;
+      sectionCBs.forEach(function (cb) { if (cb.checked) sectionDone += 1; });
+      var miniEl = document.querySelector('[data-section="' + s + '"]');
+      if (miniEl) miniEl.textContent = sectionDone + ' / ' + sectionCBs.length;
+    });
+  }
+
+  // Restore state and wire change handlers
+  checkboxes.forEach(function (cb) {
+    var saved = localStorage.getItem(STORAGE_PREFIX + cb.dataset.id);
+    if (saved === '1') {
+      cb.checked = true;
+      cb.closest('li').classList.add('done');
+    }
+    cb.addEventListener('change', function () {
+      localStorage.setItem(STORAGE_PREFIX + cb.dataset.id, cb.checked ? '1' : '0');
+      cb.closest('li').classList.toggle('done', cb.checked);
+      updateProgress();
+    });
+  });
+
+  // Reset
+  document.getElementById('reset-btn').addEventListener('click', function () {
+    if (!confirm('Reset all 53 todo items? This cannot be undone.')) return;
+    checkboxes.forEach(function (cb) {
+      cb.checked = false;
+      cb.closest('li').classList.remove('done');
+      localStorage.removeItem(STORAGE_PREFIX + cb.dataset.id);
+    });
+    updateProgress();
+  });
+
+  updateProgress();
+})();
+</script>
+
+</body>
+</html>

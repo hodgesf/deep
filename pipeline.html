@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training pipeline — current vs proposed, step by step</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,strict:false})"></script>
+<script src="nav.js" defer></script>
+
+<style>
+  :root {
+    --bg: #F8F7F2;
+    --bg-alt: #ECEAE2;
+    --bg-deep: #1A1A1A;
+    --ink: #1A1A1A;
+    --ink-2: #383634;
+    --ink-3: #6B6862;
+    --rule: #C8C5BC;
+    --rule-strong: #6B6862;
+    --now: #1F5E5B;
+    --now-bg: #DCE8E5;
+    --now-bg-deep: #B5CCC8;
+    --new: #A8362E;
+    --new-bg: #F2D8D2;
+    --new-bg-deep: #DCB1A9;
+    --warn: #B07320;
+    --disk: #6E5C9E;
+    --disk-bg: #DDD7EE;
+    --code: #383634;
+    --grad: #A8362E;
+
+    --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 1.6rem; }
+
+  code, .mono { font-family: var(--mono); font-size: 0.92em; }
+
+  h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+  h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 700; }
+  h2 { font-size: 1.35rem; }
+  h3 { font-size: 1.1rem; }
+  h4 { font-size: 0.95rem; }
+
+  /* ───── Header ───── */
+  header.doc-header {
+    border-bottom: 2px solid var(--ink);
+    padding: 2rem 0 1.5rem;
+    background: var(--bg);
+  }
+  header.doc-header .meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.6rem;
+  }
+  header.doc-header .meta .new-tag { background: var(--new); color: var(--bg); padding: 1px 6px; margin-right: 0.3rem; }
+  header.doc-header .meta .now-tag { background: var(--now); color: var(--bg); padding: 1px 6px; margin-right: 0.3rem; }
+  header.doc-header .meta .disk-tag { background: var(--disk); color: var(--bg); padding: 1px 6px; margin-right: 0.3rem; }
+  header.doc-header h1 { margin-bottom: 0.6rem; }
+  header.doc-header p { max-width: 80ch; color: var(--ink-2); margin-bottom: 0.6rem; }
+  header.doc-header .legend {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--ink-3);
+    flex-wrap: wrap;
+  }
+  .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.4rem; vertical-align: -0.1em; }
+  .now-sw { background: var(--now); }
+  .new-sw { background: var(--new); }
+  .disk-sw { background: var(--disk); }
+
+  /* ───── TOC ───── */
+  .toc {
+    border-bottom: 1px solid var(--rule);
+    padding: 1.2rem 0;
+    background: var(--bg-alt);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .toc h3 { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 0.5rem; font-weight: 600; }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem 2rem;
+  }
+  @media (max-width: 800px) { .toc-grid { grid-template-columns: 1fr; } }
+  .toc-col h4 {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-col.now h4 { color: var(--now); }
+  .toc-col.new h4 { color: var(--new); }
+  .toc-col ol { list-style: none; padding: 0; margin: 0; }
+  .toc-col ol li { font-family: var(--mono); font-size: 0.78rem; margin: 0.15rem 0; }
+  .toc-col ol li a { color: var(--ink-2); text-decoration: none; display: block; padding: 1px 0; }
+  .toc-col ol li a:hover { color: var(--new); }
+  .toc-col ol li .sub { padding-left: 1.5rem; color: var(--ink-3); }
+
+  /* ───── Phase header ───── */
+  .phase-banner {
+    background: var(--bg-deep);
+    color: var(--bg);
+    padding: 1.4rem 0;
+  }
+  .phase-banner.now { background: var(--now); }
+  .phase-banner.new { background: var(--new); }
+  .phase-banner .lbl {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: rgba(255,255,255,0.7);
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    margin-bottom: 0.3rem;
+  }
+  .phase-banner h2 { color: var(--bg); }
+  .phase-banner p { color: rgba(255,255,255,0.85); margin-top: 0.4rem; max-width: 70ch; font-size: 0.95rem; }
+
+  /* ───── Step panel ───── */
+  .step {
+    border-bottom: 1px solid var(--rule);
+    padding: 2rem 0;
+  }
+  .step-head {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--bg);
+    font-size: 0.95rem;
+    background: var(--ink);
+    padding: 4px 10px;
+    letter-spacing: 0.05em;
+    min-width: 4rem;
+    text-align: center;
+  }
+  .step.now .step-num { background: var(--now); }
+  .step.new .step-num { background: var(--new); }
+  .step-head h3 { flex: 1; }
+  .step-head .tag {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--bg-alt);
+    padding: 2px 6px;
+  }
+  .step-summary {
+    color: var(--ink-2);
+    max-width: 90ch;
+    font-size: 0.96rem;
+    margin-bottom: 1rem;
+  }
+
+  .step-body {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 1.4rem;
+    align-items: start;
+  }
+  @media (max-width: 980px) { .step-body { grid-template-columns: 1fr; } }
+
+  .diagram {
+    border: 1.5px solid var(--rule-strong);
+    background: var(--bg);
+    padding: 0.8rem;
+  }
+  .step.now .diagram { border-color: var(--now); }
+  .step.new .diagram { border-color: var(--new); }
+  .diagram svg { display: block; width: 100%; height: auto; background: var(--bg); }
+
+  .info {
+    font-size: 0.92rem;
+  }
+  .info h4 {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.3rem;
+    color: var(--ink-3);
+  }
+  .info dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    margin-bottom: 0.8rem;
+  }
+  .info dl dt { color: var(--new); font-weight: 500; }
+  .info dl dd { color: var(--ink-2); }
+  .info p { margin-bottom: 0.6rem; color: var(--ink-2); }
+  .info .codeblock {
+    background: var(--bg-alt);
+    padding: 0.6rem 0.8rem;
+    margin: 0.5rem 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--code);
+    overflow-x: auto;
+    border-left: 3px solid var(--ink);
+    white-space: pre;
+  }
+  .step.now .info .codeblock { border-left-color: var(--now); }
+  .step.new .info .codeblock { border-left-color: var(--new); }
+
+  /* SVG defaults */
+  svg text { font-family: var(--mono); }
+  svg .lbl { font-size: 11px; fill: var(--ink); }
+  svg .lbl-b { font-size: 11px; fill: var(--ink); font-weight: 600; }
+  svg .sm { font-size: 9px; fill: var(--ink-3); }
+  svg .ti { font-size: 8px; fill: var(--ink-3); }
+  svg .cap { font-size: 9.5px; fill: var(--ink-2); font-style: italic; }
+
+  svg .box-now { fill: var(--now-bg); stroke: var(--now); stroke-width: 1.5; }
+  svg .box-new { fill: var(--new-bg); stroke: var(--new); stroke-width: 1.5; }
+  svg .box-disk { fill: var(--disk-bg); stroke: var(--disk); stroke-width: 1.5; }
+  svg .box-disk-r { fill: var(--disk-bg); stroke: var(--disk); stroke-width: 1.5; }
+  svg .box-plain { fill: var(--bg); stroke: var(--ink); stroke-width: 1.2; }
+  svg .box-frozen { fill: #E2E0DA; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  svg .box-detached { fill: var(--bg); stroke: var(--new); stroke-width: 1.2; stroke-dasharray: 3 2; }
+
+  svg .ar { stroke: var(--ink); stroke-width: 1.2; fill: none; }
+  svg .ar-thick { stroke: var(--ink); stroke-width: 2; fill: none; }
+  svg .ar-grad { stroke: var(--grad); stroke-width: 1.5; fill: none; stroke-dasharray: 4 2; }
+  svg .ar-disk { stroke: var(--disk); stroke-width: 1.4; fill: none; }
+  svg .ar-soft { stroke: var(--ink-3); stroke-width: 1; fill: none; stroke-dasharray: 2 2; }
+
+  /* Footer */
+  footer {
+    background: var(--bg-deep);
+    color: #C8C5BC;
+    padding: 2rem 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+
+  /* Subdivision label */
+  .substep {
+    margin-top: 1rem;
+    padding: 0.5rem 0.8rem;
+    background: var(--bg-alt);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    letter-spacing: 0.04em;
+    border-left: 3px solid var(--ink);
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════ HEADER ════════ -->
+<header class="doc-header">
+  <div class="container">
+    <div class="meta">
+      <span class="now-tag">CURRENT</span>two-phase: train, freeze, post-hoc explain &nbsp;·&nbsp;
+      <span class="new-tag">PROPOSED</span>single-phase: train end-to-end with mediator selection as a layer
+    </div>
+    <h1>Training pipeline · step-by-step mechanics</h1>
+    <p>
+      Every step of both pipelines, drawn out. What enters each step, what operation runs,
+      what comes out, and where the output is stored or consumed next. Cache reads/writes
+      to disk are explicitly shown. Gradient flow is shown as dashed red.
+    </p>
+    <div class="legend">
+      <span><span class="swatch now-sw"></span>operation in <strong>current</strong> pipeline</span>
+      <span><span class="swatch new-sw"></span>operation in <strong>proposed</strong> pipeline</span>
+      <span><span class="swatch disk-sw"></span>disk / cache · persists across steps</span>
+    </div>
+  </div>
+</header>
+
+<!-- ════════ TOC ════════ -->
+<nav class="toc">
+  <div class="container">
+    <div class="toc-grid">
+      <div class="toc-col now">
+        <h4>CURRENT · 12 steps</h4>
+        <ol>
+          <li><a href="#c1">C1 · sample batch (positive + negative pairs)</a></li>
+          <li><a href="#c2">C2 · backbone forward pass</a></li>
+          <li><a href="#c3">C3 · scoring head → ŷ</a></li>
+          <li><a href="#c4">C4 · BCE loss</a></li>
+          <li><a href="#c5">C5 · backprop &amp; update θ</a></li>
+          <li><a href="#c6">C6 · iterate epochs 1..N</a></li>
+          <li><a href="#c7">C7 · freeze θ to disk</a></li>
+          <li><a href="#c8">C8 · pick query to explain</a></li>
+          <li><a href="#c9">C9 · initialize edge mask</a></li>
+          <li><a href="#c10">C10 · inner mask optimization</a></li>
+          <li><a href="#c11">C11 · threshold &amp; output subgraph</a></li>
+          <li><a href="#c12">C12 · repeat per query</a></li>
+        </ol>
+      </div>
+      <div class="toc-col new">
+        <h4>PROPOSED · 14 steps</h4>
+        <ol>
+          <li><a href="#p1">P1 · pre-compute &amp; cache candidate sets</a></li>
+          <li><a href="#p2">P2 · construct environments E</a></li>
+          <li><a href="#p3">P3 · sample batch</a></li>
+          <li><a href="#p4">P4 · sample env pair (eᵢ, eⱼ)</a></li>
+          <li><a href="#p5">P5 · forward pass A on eᵢ <span class="sub">(5 sub-steps)</span></a></li>
+          <li><a href="#p6">P6 · forward pass B (CF · M̂ masked)</a></li>
+          <li><a href="#p7">P7 · forward pass C on eⱼ</a></li>
+          <li><a href="#p8">P8 · compute the six losses</a></li>
+          <li><a href="#p9">P9 · combine into total loss</a></li>
+          <li><a href="#p10">P10 · backprop &amp; gradient routing</a></li>
+          <li><a href="#p11">P11 · optimizer update</a></li>
+          <li><a href="#p12">P12 · anneal λ₃, λ₄, λ₅</a></li>
+          <li><a href="#p13">P13 · iterate</a></li>
+          <li><a href="#p14">P14 · inference (no separate explain phase)</a></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- CURRENT PIPELINE                                             -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="phase-banner now">
+  <div class="container">
+    <div class="lbl">PIPELINE A · CURRENT</div>
+    <h2>Two-phase: train link predictor → freeze → post-hoc explain</h2>
+    <p>The model is a black-box link predictor. Explanations are produced by a separate optimization run after training, over a frozen $\theta$.</p>
+  </div>
+</section>
+
+<!-- ─── C1: Sample batch ─── -->
+<section class="step now" id="c1">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C1</span>
+      <h3>Sample a training batch</h3>
+      <span class="tag">data loading</span>
+    </div>
+    <p class="step-summary">Pull positive $(g, p, y=1)$ pairs from the KG's training split. For each, sample $N_{\text{neg}}$ negative pairs by corrupting head or tail with a type-matched node.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c1-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <!-- KG storage on disk -->
+          <rect x="20" y="40" width="180" height="160" class="box-disk"/>
+          <text x="110" y="60" text-anchor="middle" class="lbl-b" fill="#6E5C9E">KG (disk)</text>
+          <text x="30" y="78" class="sm">data/rdkg.kgx</text>
+          <text x="30" y="92" class="sm">─────────────</text>
+          <text x="30" y="106" class="sm">nodes  989,045</text>
+          <text x="30" y="120" class="sm">edges  4,038,447</text>
+          <text x="30" y="134" class="sm">─────────────</text>
+          <text x="30" y="148" class="sm">train_pairs.parquet</text>
+          <text x="30" y="162" class="sm">  (g, p, y)</text>
+          <text x="30" y="184" class="sm">test_pairs.parquet</text>
+
+          <line x1="200" y1="120" x2="240" y2="120" class="ar-disk" marker-end="url(#c1-ar)"/>
+          <text x="220" y="113" text-anchor="middle" class="ti" fill="#6E5C9E">read</text>
+
+          <!-- DataLoader -->
+          <rect x="240" y="80" width="160" height="80" class="box-now"/>
+          <text x="320" y="105" text-anchor="middle" class="lbl-b">DataLoader</text>
+          <text x="320" y="123" text-anchor="middle" class="sm">batch_size=B</text>
+          <text x="320" y="138" text-anchor="middle" class="sm">shuffle, parallel</text>
+
+          <line x1="400" y1="120" x2="440" y2="120" class="ar" marker-end="url(#c1-ar)"/>
+
+          <!-- Negative sampler -->
+          <rect x="440" y="40" width="180" height="60" class="box-now"/>
+          <text x="530" y="62" text-anchor="middle" class="lbl-b">positive (g, p)</text>
+          <text x="530" y="80" text-anchor="middle" class="sm">y = 1</text>
+
+          <rect x="440" y="140" width="180" height="60" class="box-now"/>
+          <text x="530" y="162" text-anchor="middle" class="lbl-b">negative sampler</text>
+          <text x="530" y="180" text-anchor="middle" class="sm">corrupt head or tail</text>
+          <text x="530" y="195" text-anchor="middle" class="ti">type-matched, y=0</text>
+
+          <line x1="400" y1="120" x2="440" y2="70" class="ar" marker-end="url(#c1-ar)"/>
+          <line x1="400" y1="120" x2="440" y2="170" class="ar" marker-end="url(#c1-ar)"/>
+
+          <line x1="620" y1="120" x2="650" y2="120" class="ar" marker-end="url(#c1-ar)"/>
+
+          <!-- Output: batch tensor -->
+          <rect x="650" y="80" width="60" height="80" class="box-plain"/>
+          <text x="680" y="100" text-anchor="middle" class="ti">batch</text>
+          <text x="680" y="115" text-anchor="middle" class="ti">tensor</text>
+          <text x="680" y="135" text-anchor="middle" class="ti">[B,3]</text>
+
+          <text x="20" y="240" class="cap">Output shape: (B, 3) tensor of (g_idx, p_idx, y) integers per batch.</text>
+          <text x="20" y="258" class="cap">Negatives are typically 1–5 per positive; sampling avoids known true positives where possible.</text>
+          <text x="20" y="276" class="cap">→ feeds into next step (C2)</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>read</dt><dd>train_pairs.parquet</dd>
+          <dt>read</dt><dd>kg edges (for type lookup)</dd>
+          <dt>output</dt><dd>(B, 3) integer tensor</dd>
+          <dt>persists</dt><dd>nothing — in-memory only</dd>
+        </dl>
+        <h4>Operation</h4>
+        <p>Standard mini-batch sampling. Negatives are sampled per positive, with the corrupted head/tail constrained to be the same Biolink type (e.g., a corrupted gene must still be a gene).</p>
+        <div class="codeblock">for batch in DataLoader:
+    g, p, y = batch.unbind(-1)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C2: Backbone forward ─── -->
+<section class="step now" id="c2">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C2</span>
+      <h3>Backbone forward pass — produce node embeddings</h3>
+      <span class="tag">GNN message passing</span>
+    </div>
+    <p class="step-summary">Run the chosen GNN backbone (R-GCN, NBFNet, BioPathNet) over $G$. For each query $(g, p)$, produce a representation that encodes the graph context around the query.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c2-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <!-- Input batch -->
+          <rect x="20" y="100" width="100" height="60" class="box-plain"/>
+          <text x="70" y="125" text-anchor="middle" class="lbl-b">batch (g,p)</text>
+          <text x="70" y="142" text-anchor="middle" class="sm">[B, 3]</text>
+
+          <line x1="120" y1="130" x2="160" y2="130" class="ar" marker-end="url(#c2-ar)"/>
+
+          <!-- GNN layers -->
+          <rect x="160" y="40" width="380" height="200" class="box-now"/>
+          <text x="350" y="62" text-anchor="middle" class="lbl-b">GNN backbone (e.g., NBFNet)</text>
+
+          <!-- Layer 1 -->
+          <rect x="180" y="80" width="100" height="40" class="box-plain"/>
+          <text x="230" y="100" text-anchor="middle" class="sm">layer 1</text>
+          <text x="230" y="113" text-anchor="middle" class="ti">message passing</text>
+          <line x1="280" y1="100" x2="300" y2="100" class="ar" marker-end="url(#c2-ar)"/>
+
+          <rect x="300" y="80" width="100" height="40" class="box-plain"/>
+          <text x="350" y="100" text-anchor="middle" class="sm">layer 2</text>
+          <text x="350" y="113" text-anchor="middle" class="ti">message passing</text>
+          <line x1="400" y1="100" x2="420" y2="100" class="ar" marker-end="url(#c2-ar)"/>
+
+          <rect x="420" y="80" width="100" height="40" class="box-plain"/>
+          <text x="470" y="100" text-anchor="middle" class="sm">layer L</text>
+          <text x="470" y="113" text-anchor="middle" class="ti">message passing</text>
+
+          <!-- Aggregation step shown beneath -->
+          <text x="350" y="148" text-anchor="middle" class="sm">h_v^(l) = AGG({ h_u^(l-1) | u ∈ N(v) }) ⊕ h_v^(l-1)</text>
+          <text x="350" y="166" text-anchor="middle" class="ti">+ relation-typed weight matrices · for relational GNN</text>
+
+          <!-- For NBFNet specifically -->
+          <text x="350" y="200" text-anchor="middle" class="sm">NBFNet variant: pair-wise representation w.r.t. source g</text>
+          <text x="350" y="216" text-anchor="middle" class="ti">h_v^(l) is conditioned on which source it was initialized from</text>
+
+          <line x1="540" y1="130" x2="580" y2="130" class="ar" marker-end="url(#c2-ar)"/>
+
+          <!-- Output: embeddings -->
+          <rect x="580" y="100" width="120" height="60" class="box-plain"/>
+          <text x="640" y="120" text-anchor="middle" class="lbl-b">{ h_v }</text>
+          <text x="640" y="138" text-anchor="middle" class="sm">[B, 2, d]</text>
+          <text x="640" y="152" text-anchor="middle" class="ti">h_g, h_p per pair</text>
+
+          <text x="20" y="280" class="cap">Output: a d-dim embedding for both query nodes (and possibly all nodes, for some backbones).</text>
+          <text x="20" y="297" class="cap">→ feeds into scoring head (C3)</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>batch (B,3), full graph G</dd>
+          <dt>output</dt><dd>{h_v} embeddings, shape (B, 2, d)</dd>
+          <dt>persists</dt><dd>nothing — gradients tracked</dd>
+        </dl>
+        <h4>Operation</h4>
+        <p>Layer-wise message passing. For NBFNet/BioPathNet: source-aware message passing where the embedding $h_v$ depends on which $g$ initialized the propagation.</p>
+        <div class="codeblock">h = backbone(G, g, p)
+# h: (B, 2, d) — one embedding for g, one for p</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C3: Scoring head ─── -->
+<section class="step now" id="c3">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C3</span>
+      <h3>Scoring head → predicted score $\hat{y}$</h3>
+      <span class="tag">link prediction head</span>
+    </div>
+    <p class="step-summary">Combine $h_g, h_p$ (and a relation embedding for typed link prediction) into a scalar score, then apply $\sigma$ for $[0,1]$ output.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c3-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <rect x="20" y="100" width="120" height="60" class="box-plain"/>
+          <text x="80" y="120" text-anchor="middle" class="lbl-b">{h_g, h_p}</text>
+          <text x="80" y="138" text-anchor="middle" class="sm">[B, 2, d]</text>
+
+          <line x1="140" y1="130" x2="180" y2="130" class="ar" marker-end="url(#c3-ar)"/>
+
+          <rect x="180" y="80" width="200" height="100" class="box-now"/>
+          <text x="280" y="105" text-anchor="middle" class="lbl-b">scoring head φ</text>
+          <text x="280" y="125" text-anchor="middle" class="sm">DistMult: hgᵀ · diag(r) · hp</text>
+          <text x="280" y="142" text-anchor="middle" class="sm">or bilinear: hgᵀ W hp</text>
+          <text x="280" y="160" text-anchor="middle" class="sm">or NBFNet path-sum</text>
+
+          <line x1="380" y1="130" x2="420" y2="130" class="ar" marker-end="url(#c3-ar)"/>
+
+          <rect x="420" y="100" width="100" height="60" class="box-plain"/>
+          <text x="470" y="125" text-anchor="middle" class="lbl-b">logit z</text>
+          <text x="470" y="142" text-anchor="middle" class="sm">∈ ℝ, [B]</text>
+
+          <line x1="520" y1="130" x2="560" y2="130" class="ar" marker-end="url(#c3-ar)"/>
+
+          <rect x="560" y="100" width="60" height="60" class="box-plain"/>
+          <text x="590" y="125" text-anchor="middle" class="lbl-b">σ</text>
+          <text x="590" y="142" text-anchor="middle" class="sm">sigmoid</text>
+
+          <line x1="620" y1="130" x2="660" y2="130" class="ar" marker-end="url(#c3-ar)"/>
+
+          <rect x="660" y="100" width="50" height="60" class="box-plain"/>
+          <text x="685" y="125" text-anchor="middle" class="lbl-b">ŷ</text>
+          <text x="685" y="142" text-anchor="middle" class="ti">[B] in [0,1]</text>
+
+          <text x="20" y="220" class="cap">No mediator/attention layer in the standard pipeline. Score depends only on h_g, h_p (and relation type).</text>
+          <text x="20" y="238" class="cap">→ feeds into BCE loss (C4)</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Common scoring heads</h4>
+        <dl>
+          <dt>DistMult</dt><dd>z = ⟨h_g, r, h_p⟩</dd>
+          <dt>TransE</dt><dd>z = -‖h_g + r − h_p‖</dd>
+          <dt>NBFNet</dt><dd>z = MLP(path representation)</dd>
+        </dl>
+        <h4>Note</h4>
+        <p>This is where mediator information could enter — but in the standard pipeline it doesn't. The score is a flat function of $h_g, h_p$.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C4: BCE loss ─── -->
+<section class="step now" id="c4">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C4</span>
+      <h3>Compute BCE loss</h3>
+      <span class="tag">scalar loss</span>
+    </div>
+    <p class="step-summary">Standard binary cross-entropy between $\hat{y}$ and label $y$, averaged over the batch.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c4-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <rect x="40" y="60" width="100" height="50" class="box-plain"/>
+          <text x="90" y="80" text-anchor="middle" class="lbl-b">ŷ</text>
+          <text x="90" y="98" text-anchor="middle" class="sm">[B] in [0,1]</text>
+
+          <rect x="40" y="130" width="100" height="50" class="box-plain"/>
+          <text x="90" y="150" text-anchor="middle" class="lbl-b">y</text>
+          <text x="90" y="168" text-anchor="middle" class="sm">[B] ∈ {0,1}</text>
+
+          <line x1="140" y1="85" x2="220" y2="120" class="ar" marker-end="url(#c4-ar)"/>
+          <line x1="140" y1="155" x2="220" y2="120" class="ar" marker-end="url(#c4-ar)"/>
+
+          <rect x="220" y="80" width="280" height="80" class="box-now"/>
+          <text x="360" y="108" text-anchor="middle" class="lbl-b">BCE</text>
+          <text x="360" y="128" text-anchor="middle" class="sm">L = −(1/B) Σᵢ [yᵢ log ŷᵢ + (1−yᵢ) log(1−ŷᵢ)]</text>
+          <text x="360" y="146" text-anchor="middle" class="ti">scalar, requires_grad=True</text>
+
+          <line x1="500" y1="120" x2="540" y2="120" class="ar" marker-end="url(#c4-ar)"/>
+
+          <rect x="540" y="100" width="120" height="40" class="box-plain"/>
+          <text x="600" y="126" text-anchor="middle" class="lbl-b">L_BCE ∈ ℝ</text>
+
+          <text x="20" y="210" class="cap">→ feeds into backprop (C5). Single scalar; gradient computation will trace back through every operation that contributed.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>ŷ (B,), y (B,)</dd>
+          <dt>output</dt><dd>scalar tensor with grad_fn</dd>
+        </dl>
+        <div class="codeblock">loss = F.binary_cross_entropy(y_hat, y)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C5: Backprop ─── -->
+<section class="step now" id="c5">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C5</span>
+      <h3>Backprop &amp; update θ</h3>
+      <span class="tag">gradient step</span>
+    </div>
+    <p class="step-summary">Compute gradients via reverse-mode autodiff, then run an optimizer step (Adam, AdamW) to update all model parameters.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c5-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="c5-arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+          </defs>
+
+          <!-- Forward chain -->
+          <rect x="40" y="60" width="80" height="40" class="box-plain"/>
+          <text x="80" y="84" text-anchor="middle" class="sm">batch</text>
+
+          <line x1="120" y1="80" x2="160" y2="80" class="ar" marker-end="url(#c5-ar)"/>
+
+          <rect x="160" y="60" width="100" height="40" class="box-plain"/>
+          <text x="210" y="84" text-anchor="middle" class="sm">backbone</text>
+
+          <line x1="260" y1="80" x2="300" y2="80" class="ar" marker-end="url(#c5-ar)"/>
+
+          <rect x="300" y="60" width="100" height="40" class="box-plain"/>
+          <text x="350" y="84" text-anchor="middle" class="sm">scoring head</text>
+
+          <line x1="400" y1="80" x2="440" y2="80" class="ar" marker-end="url(#c5-ar)"/>
+
+          <rect x="440" y="60" width="80" height="40" class="box-plain"/>
+          <text x="480" y="84" text-anchor="middle" class="sm">L_BCE</text>
+
+          <text x="290" y="50" text-anchor="middle" class="ti">forward (computes activations)</text>
+
+          <!-- Backprop -->
+          <path d="M 480 100 Q 480 160 80 160 L 80 110" class="ar-grad" marker-end="url(#c5-arr)"/>
+          <text x="290" y="180" text-anchor="middle" class="sm" fill="#A8362E">backward · ∂L/∂θ via chain rule</text>
+
+          <!-- Optimizer -->
+          <rect x="40" y="200" width="640" height="50" class="box-now"/>
+          <text x="360" y="222" text-anchor="middle" class="lbl-b">optimizer.step()  · θ ← θ − η · m̂ / (√v̂ + ε)   (Adam)</text>
+          <text x="360" y="240" text-anchor="middle" class="ti">all parameters of backbone and scoring head are updated</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>L_BCE scalar</dd>
+          <dt>updates</dt><dd>θ_backbone, θ_score</dd>
+          <dt>persists</dt><dd>updated θ in memory; checkpoint to disk every K steps</dd>
+        </dl>
+        <div class="codeblock">loss.backward()
+optimizer.step()
+optimizer.zero_grad()</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C6: Iterate ─── -->
+<section class="step now" id="c6">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C6</span>
+      <h3>Iterate over epochs 1..N</h3>
+      <span class="tag">training loop</span>
+    </div>
+    <p class="step-summary">Run steps C1–C5 repeatedly until convergence (early stopping on validation MRR or fixed N epochs). Periodically save checkpoints.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c6-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <text x="20" y="40" class="lbl-b">for epoch in 1..N:</text>
+          <text x="40" y="60" class="sm">  for batch in DataLoader:</text>
+          <text x="60" y="80" class="sm">    C1 → C2 → C3 → C4 → C5</text>
+          <text x="40" y="105" class="sm">  validate; if MRR plateau → break</text>
+          <text x="40" y="125" class="sm">  if epoch % K == 0:  save θ</text>
+
+          <line x1="350" y1="65" x2="500" y2="65" class="ar" marker-end="url(#c6-ar)"/>
+
+          <!-- Disk: checkpoints -->
+          <rect x="500" y="40" width="180" height="120" class="box-disk"/>
+          <text x="590" y="60" text-anchor="middle" class="lbl-b" fill="#6E5C9E">checkpoints (disk)</text>
+          <text x="510" y="80" class="sm">ckpt/epoch_010.pt</text>
+          <text x="510" y="94" class="sm">ckpt/epoch_020.pt</text>
+          <text x="510" y="108" class="sm">…</text>
+          <text x="510" y="122" class="sm">ckpt/epoch_080.pt</text>
+          <text x="510" y="142" class="ti">θ_backbone, θ_score</text>
+          <text x="510" y="156" class="ti">+ optimizer state</text>
+
+          <text x="20" y="195" class="cap">Typical: 50–100 epochs on RDKG · ~4–8 GPU-days for NBFNet-class models on A100.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Persists</h4>
+        <dl>
+          <dt>disk</dt><dd>ckpt/epoch_*.pt</dd>
+          <dt>format</dt><dd>torch.save dict</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C7: Freeze ─── -->
+<section class="step now" id="c7">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C7</span>
+      <h3>Freeze final θ</h3>
+      <span class="tag">checkpoint final</span>
+    </div>
+    <p class="step-summary">After training converges, save the final $\theta$. This is the model that the post-hoc explainer will run against — $\theta$ is fixed forever after this point.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c7-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <rect x="40" y="60" width="200" height="80" class="box-now"/>
+          <text x="140" y="86" text-anchor="middle" class="lbl-b">trained model in memory</text>
+          <text x="140" y="106" text-anchor="middle" class="sm">θ_backbone, θ_score</text>
+          <text x="140" y="122" text-anchor="middle" class="ti">requires_grad=True</text>
+
+          <line x1="240" y1="100" x2="320" y2="100" class="ar" marker-end="url(#c7-ar)"/>
+          <text x="280" y="92" text-anchor="middle" class="ti">torch.save</text>
+
+          <rect x="320" y="60" width="200" height="80" class="box-disk"/>
+          <text x="420" y="86" text-anchor="middle" class="lbl-b" fill="#6E5C9E">final checkpoint</text>
+          <text x="420" y="106" text-anchor="middle" class="sm">ckpt/final.pt</text>
+          <text x="420" y="122" text-anchor="middle" class="ti">used in phase 2 onward</text>
+
+          <line x1="520" y1="100" x2="600" y2="100" class="ar" marker-end="url(#c7-ar)"/>
+          <text x="560" y="92" text-anchor="middle" class="ti">load (frozen)</text>
+
+          <rect x="600" y="60" width="100" height="80" class="box-frozen"/>
+          <text x="650" y="92" text-anchor="middle" class="lbl-b">f_θ frozen</text>
+          <text x="650" y="110" text-anchor="middle" class="ti">requires_grad</text>
+          <text x="650" y="122" text-anchor="middle" class="ti">= False</text>
+
+          <text x="20" y="180" class="cap">Phase 2 (post-hoc explanation) loads f_θ and never modifies it.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Persists</h4>
+        <dl>
+          <dt>disk</dt><dd>ckpt/final.pt</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase 2 banner -->
+<section class="phase-banner now">
+  <div class="container">
+    <div class="lbl">PHASE 2 · POST-HOC EXPLANATION (per query, after training)</div>
+    <h2>Reverse-engineer an explanation by searching for an edge mask over the frozen model.</h2>
+  </div>
+</section>
+
+<!-- ─── C8: Pick query ─── -->
+<section class="step now" id="c8">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C8</span>
+      <h3>Pick a query to explain</h3>
+      <span class="tag">user-driven</span>
+    </div>
+    <p class="step-summary">Choose a specific $(g_q, p_q)$ pair you want the explanation for. Common: queries the model gets right with high confidence on the test set.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="60" width="160" height="60" class="box-disk"/>
+          <text x="120" y="82" text-anchor="middle" class="lbl-b" fill="#6E5C9E">test_pairs.parquet</text>
+          <text x="120" y="100" text-anchor="middle" class="ti">+ scored ŷ from f_θ</text>
+
+          <line x1="200" y1="90" x2="240" y2="90" class="ar"/>
+
+          <rect x="240" y="60" width="200" height="60" class="box-now"/>
+          <text x="340" y="82" text-anchor="middle" class="lbl-b">filter / pick</text>
+          <text x="340" y="100" text-anchor="middle" class="ti">e.g., ŷ &gt; 0.9 &amp; correct</text>
+
+          <line x1="440" y1="90" x2="480" y2="90" class="ar"/>
+
+          <rect x="480" y="60" width="200" height="60" class="box-plain"/>
+          <text x="580" y="82" text-anchor="middle" class="lbl-b">target query (g_q, p_q)</text>
+          <text x="580" y="100" text-anchor="middle" class="ti">single instance</text>
+
+          <text x="20" y="160" class="cap">In practice: maybe 100–1000 queries to explain. Each one launches a separate inner optimization run.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Choice driven by</h4>
+        <p>Curator interest, biological priors, or systematic evaluation (e.g., explain all true-positives in a held-out fold).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C9: Initialize mask ─── -->
+<section class="step now" id="c9">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C9</span>
+      <h3>Initialize edge mask over query subgraph</h3>
+      <span class="tag">explainer init</span>
+    </div>
+    <p class="step-summary">Define a learnable real-valued weight per edge in a neighborhood of $(g_q, p_q)$. The sigmoid of these weights is the soft mask. Weights are initialized to zero (so the sigmoid mask starts at 0.5 — every edge half-on).</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c9-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <!-- Query subgraph extraction -->
+          <rect x="40" y="40" width="180" height="80" class="box-plain"/>
+          <text x="130" y="62" text-anchor="middle" class="lbl-b">(g_q, p_q)</text>
+          <text x="130" y="80" text-anchor="middle" class="sm">+ K-hop subgraph</text>
+          <text x="130" y="98" text-anchor="middle" class="ti">G_local with E_local edges</text>
+
+          <line x1="220" y1="80" x2="280" y2="80" class="ar" marker-end="url(#c9-ar)"/>
+
+          <!-- Mask init -->
+          <rect x="280" y="40" width="200" height="80" class="box-now"/>
+          <text x="380" y="62" text-anchor="middle" class="lbl-b">mask weights M ∈ ℝ^|E_local|</text>
+          <text x="380" y="82" text-anchor="middle" class="sm">init: zeros</text>
+          <text x="380" y="100" text-anchor="middle" class="ti">requires_grad=True</text>
+
+          <line x1="480" y1="80" x2="540" y2="80" class="ar" marker-end="url(#c9-ar)"/>
+
+          <rect x="540" y="40" width="160" height="80" class="box-plain"/>
+          <text x="620" y="64" text-anchor="middle" class="lbl-b">σ(M)</text>
+          <text x="620" y="84" text-anchor="middle" class="sm">soft mask ∈ (0,1)</text>
+          <text x="620" y="100" text-anchor="middle" class="ti">elementwise sigmoid</text>
+
+          <!-- Detail: example tiny graph with edges and mask values -->
+          <text x="40" y="160" class="lbl">Example local graph (illustrative):</text>
+          <g>
+            <circle cx="80" cy="200" r="14" fill="#1A1A1A"/>
+            <text x="80" y="204" text-anchor="middle" class="ti" fill="#F8F7F2">g_q</text>
+
+            <circle cx="200" cy="180" r="10" fill="#1F5E5B"/>
+            <circle cx="200" cy="220" r="10" fill="#1F5E5B"/>
+            <circle cx="320" cy="200" r="10" fill="#1F5E5B"/>
+
+            <circle cx="440" cy="200" r="14" fill="#1A1A1A"/>
+            <text x="440" y="204" text-anchor="middle" class="ti" fill="#F8F7F2">p_q</text>
+
+            <line x1="94" y1="195" x2="186" y2="180" class="ar" stroke-width="0.8"/>
+            <text x="135" y="180" text-anchor="middle" class="ti">m=0.5</text>
+            <line x1="94" y1="205" x2="186" y2="220" class="ar" stroke-width="0.8"/>
+            <text x="135" y="226" text-anchor="middle" class="ti">m=0.5</text>
+            <line x1="210" y1="180" x2="310" y2="195" class="ar" stroke-width="0.8"/>
+            <text x="260" y="180" text-anchor="middle" class="ti">m=0.5</text>
+            <line x1="210" y1="220" x2="310" y2="205" class="ar" stroke-width="0.8"/>
+            <text x="260" y="226" text-anchor="middle" class="ti">m=0.5</text>
+            <line x1="330" y1="200" x2="426" y2="200" class="ar" stroke-width="0.8"/>
+            <text x="380" y="195" text-anchor="middle" class="ti">m=0.5</text>
+          </g>
+
+          <text x="20" y="270" class="cap">Each edge in the local subgraph has an independent learnable weight. Mask multiplies edge messages during forward pass.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>(g_q, p_q), G</dd>
+          <dt>output</dt><dd>mask M of length |E_local|</dd>
+          <dt>persists</dt><dd>nothing — fresh per query</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C10: Inner mask optimization ─── -->
+<section class="step now" id="c10">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C10</span>
+      <h3>Inner optimization loop on the mask</h3>
+      <span class="tag">small inner training</span>
+    </div>
+    <p class="step-summary">Run a small inner training loop (typically 100–500 steps) updating only the mask $M$. The loss varies by explainer: GNNExplainer maximizes prediction retention, CF-GNNExplainer maximizes prediction <em>change</em>.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c10-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="c10-arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+          </defs>
+
+          <text x="20" y="32" class="lbl-b">for inner_step in 1..K_inner:</text>
+
+          <!-- Box of operations -->
+          <rect x="20" y="50" width="680" height="200" fill="none" stroke="#1F5E5B" stroke-width="1" stroke-dasharray="3 2"/>
+
+          <!-- Step a: apply mask -->
+          <rect x="40" y="70" width="160" height="50" class="box-now"/>
+          <text x="120" y="92" text-anchor="middle" class="lbl-b">G ⊙ σ(M)</text>
+          <text x="120" y="108" text-anchor="middle" class="ti">edges weighted by mask</text>
+
+          <line x1="200" y1="95" x2="240" y2="95" class="ar" marker-end="url(#c10-ar)"/>
+
+          <!-- Step b: forward through frozen f_θ -->
+          <rect x="240" y="70" width="160" height="50" class="box-frozen"/>
+          <text x="320" y="92" text-anchor="middle" class="lbl-b">f_θ (frozen)</text>
+          <text x="320" y="108" text-anchor="middle" class="ti">θ requires_grad=False</text>
+
+          <line x1="400" y1="95" x2="440" y2="95" class="ar" marker-end="url(#c10-ar)"/>
+
+          <rect x="440" y="70" width="120" height="50" class="box-plain"/>
+          <text x="500" y="92" text-anchor="middle" class="lbl-b">ŷ_M</text>
+          <text x="500" y="108" text-anchor="middle" class="ti">prediction with mask</text>
+
+          <line x1="560" y1="95" x2="600" y2="95" class="ar" marker-end="url(#c10-ar)"/>
+
+          <!-- Step c: explainer loss -->
+          <rect x="600" y="70" width="100" height="50" class="box-now"/>
+          <text x="650" y="86" text-anchor="middle" class="lbl-b">L_explain</text>
+          <text x="650" y="103" text-anchor="middle" class="ti">see below</text>
+          <text x="650" y="115" text-anchor="middle" class="ti"></text>
+
+          <!-- Loss variants -->
+          <text x="40" y="150" class="lbl">Loss variants:</text>
+          <text x="40" y="170" class="sm">GNNExplainer:    L = −log P(y_target | G ⊙ σ(M)) + λ ‖σ(M)‖₁  &nbsp; (keep prediction, sparse mask)</text>
+          <text x="40" y="186" class="sm">CF-GNNExplainer: L = MSE(ŷ_M, ŷ−Δ) + λ ‖σ(M)‖₁                    (drop prediction, sparse mask)</text>
+
+          <!-- Backprop only to mask -->
+          <path d="M 650 125 Q 650 220 120 220 L 120 130" class="ar-grad" marker-end="url(#c10-arr)"/>
+          <text x="380" y="240" text-anchor="middle" class="sm" fill="#A8362E">∂L/∂M only · θ never sees gradient</text>
+
+          <text x="20" y="285" class="lbl-b">    M ← M − η_inner · ∇M L_explain</text>
+          <text x="20" y="305" class="lbl-b">    (only M is updated · f_θ stays frozen)</text>
+          <text x="20" y="335" class="cap">Typical inner loop: 100–500 steps · runs entirely on a tiny subgraph, fast on GPU/CPU.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Operation</h4>
+        <p>The inner loop is itself a small training run. Only one parameter set is being optimized — the mask $M$. The model $\theta$ is frozen.</p>
+        <div class="codeblock">for _ in range(K_inner):
+    y_M = f_theta(G * sigmoid(M), g_q, p_q)
+    L = explainer_loss(y_M, ...) + lam * sigmoid(M).sum()
+    L.backward()
+    mask_optim.step()</div>
+        <h4>Cost</h4>
+        <p>Cheap per query (seconds), but explanations across queries are independent — no shared learning across queries.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C11: Threshold and output ─── -->
+<section class="step now" id="c11">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C11</span>
+      <h3>Threshold mask, output subgraph</h3>
+      <span class="tag">explanation</span>
+    </div>
+    <p class="step-summary">After the inner loop converges, apply $\sigma$ to $M$, threshold at e.g. 0.5, and report the resulting hard subgraph as "the explanation."</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c11-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <rect x="20" y="60" width="140" height="60" class="box-plain"/>
+          <text x="90" y="84" text-anchor="middle" class="lbl-b">final M</text>
+          <text x="90" y="102" text-anchor="middle" class="ti">real-valued weights</text>
+
+          <line x1="160" y1="90" x2="200" y2="90" class="ar" marker-end="url(#c11-ar)"/>
+
+          <rect x="200" y="60" width="140" height="60" class="box-now"/>
+          <text x="270" y="84" text-anchor="middle" class="lbl-b">σ(M) > τ</text>
+          <text x="270" y="102" text-anchor="middle" class="ti">τ = 0.5 typical</text>
+
+          <line x1="340" y1="90" x2="380" y2="90" class="ar" marker-end="url(#c11-ar)"/>
+
+          <rect x="380" y="60" width="160" height="60" class="box-plain"/>
+          <text x="460" y="84" text-anchor="middle" class="lbl-b">binary mask</text>
+          <text x="460" y="102" text-anchor="middle" class="ti">∈ {0,1}^|E_local|</text>
+
+          <line x1="540" y1="90" x2="580" y2="90" class="ar" marker-end="url(#c11-ar)"/>
+
+          <rect x="580" y="60" width="120" height="60" class="box-disk"/>
+          <text x="640" y="84" text-anchor="middle" class="lbl-b" fill="#6E5C9E">explanations/</text>
+          <text x="640" y="102" text-anchor="middle" class="ti">{q_id}.json</text>
+
+          <text x="20" y="170" class="cap">Output: a list of edges (or nodes derived from edges) presented as the explanation. Persisted to disk for later analysis.</text>
+          <text x="20" y="187" class="cap">→ next: pick another query, repeat C8–C11. No info from this query feeds into others.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Output</h4>
+        <dl>
+          <dt>format</dt><dd>JSON or pickle of edges</dd>
+          <dt>storage</dt><dd>explanations/{q_id}.json</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── C12: Repeat per query ─── -->
+<section class="step now" id="c12">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">C12</span>
+      <h3>Repeat per query</h3>
+      <span class="tag">per-instance</span>
+    </div>
+    <p class="step-summary">Each query's explanation is a fresh, independent inner optimization. No information shared between query explanations. Two runs for the same query may produce different masks (initialization randomness, local optima).</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">for query q in queries_to_explain:</text>
+          <text x="40" y="62" class="sm">    M_q = explain(f_θ, q)   ← C8 → C9 → C10 → C11</text>
+          <text x="40" y="80" class="sm">    save(M_q)</text>
+
+          <text x="20" y="120" class="cap">Independence consequence: the same query under different random init can yield different M_q.</text>
+          <text x="20" y="138" class="cap">This is the empirical instability that motivates the proposed pipeline's invariance terms.</text>
+          <text x="20" y="170" class="cap">────── End of current pipeline ──────</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Total work</h4>
+        <p>Train once · explain per-query · explanations are independent.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- PROPOSED PIPELINE                                            -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="phase-banner new">
+  <div class="container">
+    <div class="lbl">PIPELINE B · PROPOSED</div>
+    <h2>Single-phase: train end-to-end with mediator selection as a model layer.</h2>
+    <p>Setup steps (P1–P2) run once before training and persist to disk. Per-step ops (P3–P12) repeat every batch. Inference (P14) is a single forward pass — no separate explanation phase.</p>
+  </div>
+</section>
+
+<!-- Setup banner -->
+<section class="phase-banner" style="background: var(--bg-deep);">
+  <div class="container">
+    <div class="lbl">SETUP — runs once before training</div>
+    <h2>Pre-compute Π, members, M*, environments. Cache everything.</h2>
+  </div>
+</section>
+
+<!-- ─── P1: Pre-compute and cache ─── -->
+<section class="step new" id="p1">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P1</span>
+      <h3>Pre-compute &amp; cache candidate sets per training pair</h3>
+      <span class="tag">offline · once</span>
+    </div>
+    <p class="step-summary">For each $(g, p)$ in train + val + test, compute $\Pi(g,p)$, $\mathcal{M}_0(g,p)$, $\mathcal{M}^*(g,p)$, and the per-pathway protein candidates. Serialize and store on disk so the training loop can look them up by key.</p>
+
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 460" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p1-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p1-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <!-- Inputs from disk -->
+          <rect x="20" y="30" width="170" height="50" class="box-disk"/>
+          <text x="105" y="50" text-anchor="middle" class="lbl-b" fill="#6E5C9E">data/rdkg.kgx</text>
+          <text x="105" y="68" text-anchor="middle" class="ti">graph G</text>
+
+          <rect x="20" y="90" width="170" height="50" class="box-disk"/>
+          <text x="105" y="110" text-anchor="middle" class="lbl-b" fill="#6E5C9E">reactome.gmt</text>
+          <text x="105" y="128" text-anchor="middle" class="ti">~2,580 pathways</text>
+
+          <rect x="20" y="150" width="170" height="50" class="box-disk"/>
+          <text x="105" y="170" text-anchor="middle" class="lbl-b" fill="#6E5C9E">kegg.json</text>
+          <text x="105" y="188" text-anchor="middle" class="ti">~350 pathways</text>
+
+          <rect x="20" y="210" width="170" height="50" class="box-disk"/>
+          <text x="105" y="230" text-anchor="middle" class="lbl-b" fill="#6E5C9E">go-bp.obo</text>
+          <text x="105" y="248" text-anchor="middle" class="ti">~12,000 terms (M* only)</text>
+
+          <line x1="190" y1="55" x2="240" y2="155" class="ar-disk" marker-end="url(#p1-d)"/>
+          <line x1="190" y1="115" x2="240" y2="155" class="ar-disk" marker-end="url(#p1-d)"/>
+          <line x1="190" y1="175" x2="240" y2="155" class="ar-disk" marker-end="url(#p1-d)"/>
+          <line x1="190" y1="235" x2="240" y2="155" class="ar-disk" marker-end="url(#p1-d)"/>
+
+          <!-- Big offline job box -->
+          <rect x="240" y="30" width="280" height="280" class="box-new"/>
+          <text x="380" y="52" text-anchor="middle" class="lbl-b">OFFLINE preprocessing job</text>
+          <text x="380" y="70" text-anchor="middle" class="ti">scripts/build_caches.py · ~10 min one-time cost</text>
+
+          <text x="260" y="100" class="lbl-b">for (g, p) in train ∪ val ∪ test:</text>
+
+          <text x="270" y="118" class="sm">Π(g,p) = pathways(g) ∪ pathways(p)</text>
+          <text x="270" y="132" class="sm">          ∪ pathways(k-hop neighbors)</text>
+
+          <text x="270" y="158" class="sm">for π in Π(g,p):</text>
+          <text x="280" y="172" class="sm">  members[π] = π.members ∩</text>
+          <text x="280" y="186" class="sm">               Reach_K(g) ∩ Reach_K⁻¹(p)</text>
+
+          <text x="270" y="210" class="sm">M*(g,p) = {m : g, m, p in same π}</text>
+          <text x="270" y="224" class="sm">          (Reactome ∪ KEGG ∪ GO-BP)</text>
+
+          <text x="270" y="252" class="sm">save_pickle(</text>
+          <text x="280" y="266" class="sm">  f"cache/pairs/{hash(g,p)}.pkl",</text>
+          <text x="280" y="280" class="sm">  {Π, members, M*}</text>
+          <text x="270" y="294" class="sm">)</text>
+
+          <line x1="520" y1="170" x2="560" y2="170" class="ar-disk" marker-end="url(#p1-d)"/>
+
+          <!-- Cache structure -->
+          <rect x="560" y="30" width="150" height="280" class="box-disk"/>
+          <text x="635" y="52" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pairs/</text>
+          <text x="570" y="76" class="sm">A2F1B0C3.pkl</text>
+          <text x="570" y="90" class="sm">D9E47521.pkl</text>
+          <text x="570" y="104" class="sm">7C36F44A.pkl</text>
+          <text x="570" y="118" class="sm">…</text>
+          <text x="570" y="138" class="sm">~40K files</text>
+          <text x="570" y="152" class="sm">~0.5 GB total</text>
+          <text x="570" y="180" class="ti">────────────────</text>
+          <text x="570" y="198" class="sm">key: hash(g,p)</text>
+          <text x="570" y="212" class="sm">value pickle:</text>
+          <text x="580" y="226" class="ti">  Π: list[int]</text>
+          <text x="580" y="240" class="ti">  members:</text>
+          <text x="580" y="254" class="ti">    dict[π → list[int]]</text>
+          <text x="580" y="268" class="ti">  M_star: list[int]</text>
+          <text x="580" y="284" class="ti">  has_supervision: bool</text>
+
+          <!-- Read during training -->
+          <text x="20" y="350" class="lbl-b">During training (every batch):</text>
+          <rect x="20" y="365" width="220" height="60" class="box-new"/>
+          <text x="130" y="385" text-anchor="middle" class="sm">batch yields (g, p)</text>
+          <text x="130" y="402" text-anchor="middle" class="sm">key = hash(g, p)</text>
+          <text x="130" y="418" text-anchor="middle" class="sm">cached = load(f"cache/pairs/{key}.pkl")</text>
+
+          <line x1="240" y1="395" x2="290" y2="395" class="ar-disk" marker-end="url(#p1-d)"/>
+
+          <rect x="290" y="365" width="180" height="60" class="box-disk"/>
+          <text x="380" y="385" text-anchor="middle" class="lbl-b" fill="#6E5C9E">disk hit · ~ms</text>
+          <text x="380" y="402" text-anchor="middle" class="ti">memory-mapped pickle</text>
+          <text x="380" y="418" text-anchor="middle" class="ti">or LMDB lookup</text>
+
+          <line x1="470" y1="395" x2="520" y2="395" class="ar-disk" marker-end="url(#p1-d)"/>
+
+          <rect x="520" y="365" width="190" height="60" class="box-new"/>
+          <text x="615" y="385" text-anchor="middle" class="sm">Π, members, M* in</text>
+          <text x="615" y="402" text-anchor="middle" class="sm">CPU memory</text>
+          <text x="615" y="418" text-anchor="middle" class="ti">→ ready for forward pass</text>
+
+          <text x="20" y="450" class="cap">Cached values are NOT in autograd · they're constants from the training loop's perspective.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>read</dt><dd>kg, reactome, kegg, go-bp</dd>
+          <dt>write</dt><dd>cache/pairs/*.pkl</dd>
+          <dt>~size</dt><dd>0.5 GB · 40K pairs</dd>
+        </dl>
+        <h4>Why offline</h4>
+        <p>Π(g,p) involves graph traversal and set intersections — too slow to recompute every step. Computing once and caching turns it into a $\mathcal{O}(\text{disk read})$ lookup at training time.</p>
+        <div class="codeblock">cached = load(f"cache/pairs/{hash(g,p)}.pkl")
+pi      = cached["pi"]
+members = cached["members"]
+m_star  = cached["m_star"]</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P2: Construct environments ─── -->
+<section class="step new" id="p2">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P2</span>
+      <h3>Construct environments E (data-source partition)</h3>
+      <span class="tag">offline · once</span>
+    </div>
+    <p class="step-summary">For each major data source $s \in \{\text{BindingDB}, \text{ChEMBL}, \text{DGIdb}, \text{GO}, \text{Orphanet}, \text{Other}\}$, build $G^{(e_s)} = G \setminus \{e \in E : \text{source}(e) = s\}$. Save each as a separate edge index file. Plus 10 random-bootstrap envs for warmup.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p2-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p2-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <!-- Source: full edge list -->
+          <rect x="20" y="20" width="220" height="100" class="box-disk"/>
+          <text x="130" y="40" text-anchor="middle" class="lbl-b" fill="#6E5C9E">data/edges.parquet</text>
+          <text x="130" y="58" text-anchor="middle" class="ti">edge schema:</text>
+          <text x="30" y="76" class="sm">  src, dst, rel, source</text>
+          <text x="30" y="92" class="sm">  e.g., (gene_a, drug_b,</text>
+          <text x="30" y="108" class="sm">         "INHIBITS", "BindingDB")</text>
+
+          <line x1="240" y1="70" x2="290" y2="70" class="ar-disk" marker-end="url(#p2-d)"/>
+
+          <!-- Filter step -->
+          <rect x="290" y="20" width="220" height="100" class="box-new"/>
+          <text x="400" y="42" text-anchor="middle" class="lbl-b">filter by source</text>
+          <text x="400" y="62" text-anchor="middle" class="sm">for s in sources:</text>
+          <text x="400" y="78" text-anchor="middle" class="sm">  G_s = edges[edges.source ≠ s]</text>
+          <text x="400" y="96" text-anchor="middle" class="ti">6 source-held-out envs</text>
+          <text x="400" y="110" text-anchor="middle" class="ti">+ 10 bootstrap envs (random 85% sample)</text>
+
+          <line x1="510" y1="70" x2="560" y2="70" class="ar-disk" marker-end="url(#p2-d)"/>
+
+          <!-- Output: env files on disk -->
+          <rect x="560" y="20" width="150" height="100" class="box-disk"/>
+          <text x="635" y="40" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/envs/</text>
+          <text x="570" y="60" class="sm">e1_BindingDB.pt</text>
+          <text x="570" y="74" class="sm">e2_ChEMBL.pt</text>
+          <text x="570" y="88" class="sm">e3_DGIdb.pt</text>
+          <text x="570" y="102" class="sm">…</text>
+          <text x="570" y="116" class="ti">edge_index per env</text>
+
+          <!-- Per-env reachability cache -->
+          <text x="20" y="160" class="lbl-b">Then: per-env candidate sets</text>
+
+          <rect x="20" y="170" width="690" height="100" class="box-new"/>
+          <text x="40" y="195" class="sm">for env in envs:</text>
+          <text x="40" y="212" class="sm">  for (g, p) in pairs:</text>
+          <text x="40" y="228" class="sm">    Π_env, members_env, M0_env = recompute(g, p, env.G)</text>
+          <text x="40" y="244" class="sm">    save_pickle(f"cache/pairs_env/{env.id}/{hash(g,p)}.pkl", ...)</text>
+          <text x="40" y="262" class="ti">  (per-env reachability changes when edges from one source are missing)</text>
+
+          <line x1="710" y1="220" x2="710" y2="285" class="ar-disk" marker-end="url(#p2-d)"/>
+          <rect x="560" y="290" width="150" height="100" class="box-disk"/>
+          <text x="635" y="312" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pairs_env/</text>
+          <text x="570" y="332" class="sm">e1/AB12...pkl</text>
+          <text x="570" y="346" class="sm">e1/CD34...pkl</text>
+          <text x="570" y="360" class="sm">e2/AB12...pkl</text>
+          <text x="570" y="374" class="sm">…</text>
+          <text x="570" y="386" class="ti">~16 envs × 40K pairs</text>
+
+          <!-- Sizes -->
+          <text x="20" y="310" class="lbl">Disk budget:</text>
+          <text x="20" y="328" class="sm">~6 + 10 envs × 0.5 GB ≈ 8 GB</text>
+          <text x="20" y="344" class="sm">→ memory-mapped, not loaded all at once</text>
+          <text x="20" y="362" class="sm">→ for bootstrap envs, can compute on-the-fly</text>
+          <text x="20" y="378" class="sm">  to save disk (proposal §8)</text>
+
+          <text x="20" y="430" class="cap">During training: each env is selected by id; its cached candidate sets are looked up by hash(g,p).</text>
+          <text x="20" y="448" class="cap">Per-env candidate sets ARE necessary because Π(g,p) depends on which edges are available.</text>
+          <text x="20" y="466" class="cap">A pathway connected to g only through a BindingDB edge disappears from Π in env e₁.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>read</dt><dd>edges.parquet (with source col)</dd>
+          <dt>write</dt><dd>cache/envs/*.pt &amp; cache/pairs_env/*</dd>
+          <dt>~size</dt><dd>~8 GB</dd>
+        </dl>
+        <h4>Why per-env caches are needed</h4>
+        <p>Reachability in env $e_s$ differs from reachability in $G$. A pathway $\pi$ may be in $\Pi(g,p)$ when all sources are available but disappear in $e_s$ if the only connection ran through source $s$.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Per-step banner -->
+<section class="phase-banner new">
+  <div class="container">
+    <div class="lbl">PER-STEP — runs every batch (steps P3–P12)</div>
+    <h2>The training loop proper.</h2>
+  </div>
+</section>
+
+<!-- ─── P3: Sample batch ─── -->
+<section class="step new" id="p3">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P3</span>
+      <h3>Sample a training batch</h3>
+      <span class="tag">data loading</span>
+    </div>
+    <p class="step-summary">Same as C1 — positive and type-matched negative pairs. Each pair triggers a cache lookup for $\Pi$, members, $\mathcal{M}^*$.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p3-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p3-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <rect x="20" y="40" width="160" height="60" class="box-disk"/>
+          <text x="100" y="62" text-anchor="middle" class="lbl-b" fill="#6E5C9E">train_pairs.parquet</text>
+          <text x="100" y="80" text-anchor="middle" class="ti">read once → in-memory index</text>
+
+          <line x1="180" y1="70" x2="220" y2="70" class="ar-disk" marker-end="url(#p3-d)"/>
+
+          <rect x="220" y="40" width="160" height="60" class="box-new"/>
+          <text x="300" y="65" text-anchor="middle" class="lbl-b">DataLoader</text>
+          <text x="300" y="82" text-anchor="middle" class="sm">+ negative sampler</text>
+
+          <line x1="380" y1="70" x2="420" y2="70" class="ar" marker-end="url(#p3-ar)"/>
+
+          <rect x="420" y="40" width="160" height="60" class="box-plain"/>
+          <text x="500" y="65" text-anchor="middle" class="lbl-b">batch (B, 3)</text>
+          <text x="500" y="82" text-anchor="middle" class="ti">(g, p, y) tuples</text>
+
+          <!-- Cache lookup -->
+          <line x1="500" y1="100" x2="500" y2="140" class="ar-disk" marker-end="url(#p3-d)"/>
+          <text x="510" y="125" class="ti" fill="#6E5C9E">lookup keys = hash(g,p)</text>
+
+          <rect x="380" y="140" width="240" height="80" class="box-disk"/>
+          <text x="500" y="162" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pairs/</text>
+          <text x="500" y="180" text-anchor="middle" class="ti">disk-mmap pickle lookup · ms-scale</text>
+          <text x="500" y="200" text-anchor="middle" class="sm">→ Π, members, M* per pair</text>
+
+          <text x="20" y="260" class="cap">After P3, the worker has: batch (g,p,y) AND the cached candidate sets needed for the forward pass.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>read</dt><dd>cache/pairs/{hash}.pkl</dd>
+          <dt>output</dt><dd>(B,3) + cached metadata per pair</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P4: Sample env pair ─── -->
+<section class="step new" id="p4">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P4</span>
+      <h3>Sample environment pair (eᵢ, eⱼ)</h3>
+      <span class="tag">env scheduling</span>
+    </div>
+    <p class="step-summary">Pick two environments per training step. Per the proposal: "one primary + one secondary" — i.e., a data-source-held-out env and a bootstrap env. Their losses will both contribute, with the cross-environment KL applied between them.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p4-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+            <marker id="p4-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <!-- 6 primary envs -->
+          <text x="20" y="35" class="lbl-b">Primary envs E_primary = {e₁,...,e₆}</text>
+          <g>
+            <rect x="20" y="48" width="60" height="34" class="box-new"/>
+            <text x="50" y="68" text-anchor="middle" class="ti">e₁</text>
+            <rect x="84" y="48" width="60" height="34" class="box-new"/>
+            <text x="114" y="68" text-anchor="middle" class="ti">e₂</text>
+            <rect x="148" y="48" width="60" height="34" class="box-new"/>
+            <text x="178" y="68" text-anchor="middle" class="ti">e₃</text>
+            <rect x="212" y="48" width="60" height="34" class="box-new"/>
+            <text x="242" y="68" text-anchor="middle" class="ti">e₄</text>
+            <rect x="276" y="48" width="60" height="34" class="box-new"/>
+            <text x="306" y="68" text-anchor="middle" class="ti">e₅</text>
+            <rect x="340" y="48" width="60" height="34" class="box-new"/>
+            <text x="370" y="68" text-anchor="middle" class="ti">e₆</text>
+          </g>
+
+          <text x="20" y="110" class="lbl-b">Bootstrap envs E_boot = {b₁,...,b₁₀}</text>
+          <g>
+            <rect x="20" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="40" y="142" text-anchor="middle" class="ti">b₁</text>
+            <rect x="64" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="84" y="142" text-anchor="middle" class="ti">b₂</text>
+            <rect x="108" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="128" y="142" text-anchor="middle" class="ti">b₃</text>
+            <rect x="152" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="172" y="142" text-anchor="middle" class="ti">b₄</text>
+            <rect x="196" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="216" y="142" text-anchor="middle" class="ti">b₅</text>
+            <rect x="240" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="260" y="142" text-anchor="middle" class="ti">b₆</text>
+            <rect x="284" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="304" y="142" text-anchor="middle" class="ti">b₇</text>
+            <rect x="328" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="348" y="142" text-anchor="middle" class="ti">b₈</text>
+            <rect x="372" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="392" y="142" text-anchor="middle" class="ti">b₉</text>
+            <rect x="416" y="123" width="40" height="30" fill="#FAEEE6" stroke="#A8362E" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="436" y="142" text-anchor="middle" class="ti">b₁₀</text>
+          </g>
+
+          <!-- Sample step -->
+          <rect x="480" y="48" width="220" height="105" class="box-new"/>
+          <text x="590" y="68" text-anchor="middle" class="lbl-b">sample()</text>
+          <text x="490" y="86" class="sm">eᵢ ~ U(E_primary)</text>
+          <text x="490" y="102" class="sm">eⱼ ~ U(E_boot)</text>
+          <text x="490" y="124" class="ti">(unbiased estimator</text>
+          <text x="490" y="138" class="ti">of full pairwise KL sum)</text>
+
+          <line x1="400" y1="65" x2="478" y2="80" class="ar"/>
+          <line x1="456" y1="138" x2="478" y2="120" class="ar"/>
+
+          <!-- Output -->
+          <text x="20" y="190" class="lbl-b">step output: env pair (eᵢ, eⱼ)</text>
+          <text x="20" y="208" class="sm">→ load G^(eᵢ).edge_index from cache (P2)</text>
+          <text x="20" y="222" class="sm">→ load G^(eⱼ).edge_index from cache (P2)</text>
+
+          <text x="380" y="195" class="cap">Annealing schedule:</text>
+          <text x="380" y="212" class="sm">early epochs: prefer bootstrap pairs (warmup)</text>
+          <text x="380" y="226" class="sm">later epochs: shift toward primary pairs (harder env shift)</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>read</dt><dd>cache/envs/{eᵢ,eⱼ}.pt</dd>
+          <dt>output</dt><dd>two edge_index tensors</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P5: Forward pass A (5 substeps) ─── -->
+<section class="step new" id="p5">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P5</span>
+      <h3>Forward pass A on environment eᵢ — 5 sub-steps</h3>
+      <span class="tag">main forward</span>
+    </div>
+    <p class="step-summary">Compute predictions and attention on environment $e_i$. Sub-steps a → e produce, in order: node embeddings, pathway attention, protein attention, prediction, and the detached mediator set.</p>
+
+    <!-- Substep a: backbone -->
+    <div class="substep">P5a · backbone forward on G^(eᵢ) → embeddings</div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p5a-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p5a-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <rect x="20" y="40" width="100" height="40" class="box-disk"/>
+          <text x="70" y="58" text-anchor="middle" class="ti" fill="#6E5C9E">G^(eᵢ).edge_index</text>
+          <text x="70" y="72" text-anchor="middle" class="ti" fill="#6E5C9E">cache/envs/eᵢ.pt</text>
+
+          <rect x="20" y="100" width="100" height="40" class="box-plain"/>
+          <text x="70" y="124" text-anchor="middle" class="ti">batch (g, p)</text>
+
+          <line x1="120" y1="60" x2="180" y2="100" class="ar-disk" marker-end="url(#p5a-d)"/>
+          <line x1="120" y1="120" x2="180" y2="120" class="ar" marker-end="url(#p5a-ar)"/>
+
+          <rect x="180" y="80" width="240" height="80" class="box-new"/>
+          <text x="300" y="105" text-anchor="middle" class="lbl-b">backbone f_θ</text>
+          <text x="300" y="124" text-anchor="middle" class="sm">L layers of message passing</text>
+          <text x="300" y="142" text-anchor="middle" class="ti">on G^(eᵢ) — params shared across envs</text>
+
+          <line x1="420" y1="120" x2="460" y2="120" class="ar" marker-end="url(#p5a-ar)"/>
+
+          <rect x="460" y="80" width="240" height="80" class="box-plain"/>
+          <text x="580" y="100" text-anchor="middle" class="lbl-b">{ h_v^(eᵢ) }</text>
+          <text x="580" y="118" text-anchor="middle" class="sm">[B, |support|, d]</text>
+          <text x="580" y="136" text-anchor="middle" class="ti">embeddings for g, p, every π in Π,</text>
+          <text x="580" y="150" text-anchor="middle" class="ti">every m in members(π)</text>
+
+          <text x="20" y="200" class="cap">Same f_θ, different graph. Embeddings change across envs because message passing sees a different edge set.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>edge_index of eᵢ, batch</dd>
+          <dt>output</dt><dd>node embeddings dict</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Substep b: pathway attention -->
+    <div class="substep">P5b · pathway-level attention α^path</div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p5b-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p5b-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <rect x="20" y="20" width="140" height="50" class="box-disk"/>
+          <text x="90" y="40" text-anchor="middle" class="ti" fill="#6E5C9E">cached Π(g,p) for eᵢ</text>
+          <text x="90" y="55" text-anchor="middle" class="ti">~50 pathway IDs</text>
+
+          <rect x="20" y="90" width="140" height="50" class="box-plain"/>
+          <text x="90" y="110" text-anchor="middle" class="ti">h_g, h_p, {h_π}</text>
+          <text x="90" y="124" text-anchor="middle" class="ti">from P5a</text>
+
+          <line x1="160" y1="45" x2="220" y2="115" class="ar-disk" marker-end="url(#p5b-d)"/>
+          <line x1="160" y1="115" x2="220" y2="115" class="ar" marker-end="url(#p5b-ar)"/>
+
+          <rect x="220" y="80" width="220" height="100" class="box-new"/>
+          <text x="330" y="100" text-anchor="middle" class="lbl-b">f_φ₁  (small MLP)</text>
+          <text x="330" y="120" text-anchor="middle" class="sm">for π in Π:</text>
+          <text x="330" y="136" text-anchor="middle" class="sm">  z_π = MLP([h_g; h_π; h_p])</text>
+          <text x="330" y="152" text-anchor="middle" class="ti">scalar logit per candidate pathway</text>
+          <text x="330" y="168" text-anchor="middle" class="ti">→ z ∈ ℝ^|Π|</text>
+
+          <line x1="440" y1="130" x2="480" y2="130" class="ar" marker-end="url(#p5b-ar)"/>
+
+          <rect x="480" y="100" width="100" height="60" class="box-new"/>
+          <text x="530" y="124" text-anchor="middle" class="lbl-b">sparsemax</text>
+          <text x="530" y="142" text-anchor="middle" class="ti">→ α ∈ ℝ^|Π|</text>
+
+          <line x1="580" y1="130" x2="620" y2="130" class="ar" marker-end="url(#p5b-ar)"/>
+
+          <rect x="620" y="100" width="80" height="60" class="box-new"/>
+          <text x="660" y="120" text-anchor="middle" class="ti">top-k₁</text>
+          <text x="660" y="135" text-anchor="middle" class="ti">truncate</text>
+          <text x="660" y="148" text-anchor="middle" class="ti">k₁=3</text>
+
+          <text x="20" y="220" class="lbl-b">output: α^path ∈ ℝ^|Π|</text>
+          <text x="20" y="238" class="sm">at most 3 nonzero entries · all others exactly 0</text>
+          <text x="20" y="254" class="sm">requires_grad=True · gradient flows back to f_φ₁ params and to embeddings</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>Π, h_g, h_p, {h_π}</dd>
+          <dt>output</dt><dd>α^path (sparse, top-k₁)</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Substep c: protein attention -->
+    <div class="substep">P5c · protein-level attention α^prot, conditional on selected pathway</div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p5c-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p5c-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <text x="20" y="32" class="lbl-b">for π in top-k₁ selected pathways:</text>
+
+          <rect x="20" y="50" width="140" height="50" class="box-disk"/>
+          <text x="90" y="68" text-anchor="middle" class="ti" fill="#6E5C9E">cached members(π)</text>
+          <text x="90" y="83" text-anchor="middle" class="ti">∩ M_0(g,p) for eᵢ</text>
+
+          <rect x="20" y="120" width="140" height="50" class="box-plain"/>
+          <text x="90" y="140" text-anchor="middle" class="ti">h_g, h_p, h_π,</text>
+          <text x="90" y="155" text-anchor="middle" class="ti">{h_m for m ∈ members}</text>
+
+          <line x1="160" y1="75" x2="220" y2="140" class="ar-disk" marker-end="url(#p5c-d)"/>
+          <line x1="160" y1="145" x2="220" y2="145" class="ar" marker-end="url(#p5c-ar)"/>
+
+          <rect x="220" y="110" width="240" height="100" class="box-new"/>
+          <text x="340" y="130" text-anchor="middle" class="lbl-b">f_φ₂  (small MLP)</text>
+          <text x="340" y="150" text-anchor="middle" class="sm">for m in members(π):</text>
+          <text x="340" y="166" text-anchor="middle" class="sm">  z_m = MLP([h_g; h_m; h_p; h_π])</text>
+          <text x="340" y="184" text-anchor="middle" class="ti">→ z_π ∈ ℝ^|members(π)|</text>
+
+          <line x1="460" y1="160" x2="500" y2="160" class="ar" marker-end="url(#p5c-ar)"/>
+
+          <rect x="500" y="135" width="90" height="50" class="box-new"/>
+          <text x="545" y="155" text-anchor="middle" class="lbl-b">sparsemax</text>
+          <text x="545" y="170" text-anchor="middle" class="ti">→ α^prot_π</text>
+
+          <line x1="590" y1="160" x2="630" y2="160" class="ar" marker-end="url(#p5c-ar)"/>
+
+          <rect x="630" y="135" width="70" height="50" class="box-new"/>
+          <text x="665" y="155" text-anchor="middle" class="ti">top-k₂</text>
+          <text x="665" y="170" text-anchor="middle" class="ti">k₂=5</text>
+
+          <text x="20" y="240" class="lbl-b">output: α^prot indexed by (π, m)</text>
+          <text x="20" y="256" class="sm">3 pathways × 5 proteins = 15 (π, m) entries with positive weight</text>
+          <text x="20" y="272" class="sm">all others zero · still in autograd</text>
+          <text x="20" y="288" class="cap">Pathway-conditioning means the same protein in different pathways gets different scores.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>members(π), embeddings</dd>
+          <dt>output</dt><dd>α^prot per selected π</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Substep d: prediction -->
+    <div class="substep">P5d · compute prediction ŷ via the decomposed scoring formula</div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p5d-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <text x="20" y="35" class="lbl-b">ŷ_{g,p} = Σ_π α^path_π · Σ_m α^prot_m · ψ₁(h_g, h_m) · ψ₂(h_m, h_p)  +  β · ψ_direct(h_g, h_p)</text>
+
+          <!-- Box -->
+          <rect x="20" y="60" width="680" height="120" class="box-new"/>
+
+          <text x="40" y="85" class="sm">for each (π, m) with α^path_π · α^prot_m > 0:</text>
+          <text x="60" y="103" class="sm">edge_score = ψ₁(h_g, h_m) · ψ₂(h_m, h_p)         ← bilinear/MLP edge scorers</text>
+          <text x="60" y="120" class="sm">contrib = α^path_π · α^prot_m · edge_score</text>
+          <text x="40" y="140" class="sm">ŷ = sum of contributions  +  β · ψ_direct(h_g, h_p)   ← β=0 (strict) by default</text>
+
+          <text x="40" y="166" class="ti">all operations differentiable · gradient flows to ψ₁, ψ₂, ψ_direct, embeddings, and through α back to f_φ₁, f_φ₂</text>
+
+          <text x="20" y="210" class="cap">Output: ŷ ∈ [0,1] per pair (after sigmoid). Same shape as in C3 — but the path from inputs to ŷ is decomposed.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Note on ambiguity</h4>
+        <p>The proposal currently writes $\phi_1, \phi_2$ for these edge scorers — the same letters as the attention scorers $f_{\phi_1}, f_{\phi_2}$. Flagged in the editorial review (ISS-02). I use $\psi_1, \psi_2$ here for clarity.</p>
+      </div>
+    </div>
+
+    <!-- Substep e: extract M̂ -->
+    <div class="substep">P5e · extract M̂ = top-k mediators · DETACH from gradient</div>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p5e-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <rect x="20" y="40" width="160" height="60" class="box-plain"/>
+          <text x="100" y="60" text-anchor="middle" class="lbl-b">α^path · α^prot</text>
+          <text x="100" y="78" text-anchor="middle" class="ti">joint weights per (π, m)</text>
+          <text x="100" y="92" text-anchor="middle" class="ti">in autograd</text>
+
+          <line x1="180" y1="70" x2="240" y2="70" class="ar" marker-end="url(#p5e-ar)"/>
+
+          <rect x="240" y="40" width="160" height="60" class="box-new"/>
+          <text x="320" y="62" text-anchor="middle" class="lbl-b">argmax / top-k</text>
+          <text x="320" y="80" text-anchor="middle" class="sm">M̂ = nodes with k</text>
+          <text x="320" y="92" text-anchor="middle" class="sm">highest joint weights</text>
+
+          <line x1="400" y1="70" x2="460" y2="70" class="ar" marker-end="url(#p5e-ar)"/>
+
+          <rect x="460" y="40" width="200" height="60" class="box-detached"/>
+          <text x="560" y="62" text-anchor="middle" class="lbl-b" fill="#A8362E">M̂.detach()</text>
+          <text x="560" y="80" text-anchor="middle" class="ti">stop-gradient</text>
+          <text x="560" y="92" text-anchor="middle" class="ti">"this is just an index list"</text>
+
+          <text x="20" y="140" class="lbl-b">why detach?</text>
+          <text x="20" y="158" class="sm">argmax is non-differentiable. If M̂ feeds into another forward pass and that pass affects the loss,</text>
+          <text x="20" y="174" class="sm">PyTorch would try to backprop through the argmax — undefined gradient.</text>
+          <text x="20" y="194" class="sm">Detaching means: the second forward pass's gradient flows into θ via the backbone's params,</text>
+          <text x="20" y="210" class="sm">but NOT through the M̂ selection mechanism. Avoids bilevel instability.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Output</h4>
+        <p>M̂ is a list of node indices, treated as a constant for the rest of the step.</p>
+        <div class="codeblock">M_hat = topk_indices(alpha_path * alpha_prot, k=15).detach()</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P6: Forward B (CF) ─── -->
+<section class="step new" id="p6">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P6</span>
+      <h3>Forward pass B — counterfactual: mask M̂, score again → ŷ⁻</h3>
+      <span class="tag">CF margin</span>
+    </div>
+    <p class="step-summary">Mask the outgoing edges of every node in $\hat{M}$ from $G^{(e_i)}$, then run the backbone (only — not the bottleneck) to get $\hat{y}^{-\hat{M}}$. The difference $\hat{y} - \hat{y}^{-\hat{M}}$ feeds the CF margin loss.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p6-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <!-- Inputs -->
+          <rect x="20" y="40" width="160" height="50" class="box-detached"/>
+          <text x="100" y="60" text-anchor="middle" class="lbl-b">M̂ (detached)</text>
+          <text x="100" y="78" text-anchor="middle" class="ti">15 node indices</text>
+
+          <rect x="20" y="110" width="160" height="50" class="box-plain"/>
+          <text x="100" y="130" text-anchor="middle" class="lbl-b">G^(eᵢ).edge_index</text>
+          <text x="100" y="148" text-anchor="middle" class="ti">from cache</text>
+
+          <line x1="180" y1="65" x2="240" y2="100" class="ar" marker-end="url(#p6-ar)"/>
+          <line x1="180" y1="135" x2="240" y2="100" class="ar" marker-end="url(#p6-ar)"/>
+
+          <!-- Masking step -->
+          <rect x="240" y="70" width="200" height="60" class="box-new"/>
+          <text x="340" y="92" text-anchor="middle" class="lbl-b">mask edges</text>
+          <text x="340" y="110" text-anchor="middle" class="sm">drop edges where src ∈ M̂</text>
+          <text x="340" y="124" text-anchor="middle" class="ti">→ edge_index_masked</text>
+
+          <line x1="440" y1="100" x2="480" y2="100" class="ar" marker-end="url(#p6-ar)"/>
+
+          <!-- Backbone re-run -->
+          <rect x="480" y="70" width="200" height="60" class="box-new"/>
+          <text x="580" y="92" text-anchor="middle" class="lbl-b">backbone f_θ</text>
+          <text x="580" y="108" text-anchor="middle" class="sm">2nd forward pass</text>
+          <text x="580" y="124" text-anchor="middle" class="ti">same θ as P5a</text>
+
+          <line x1="580" y1="130" x2="580" y2="160" class="ar" marker-end="url(#p6-ar)"/>
+
+          <rect x="480" y="160" width="200" height="50" class="box-plain"/>
+          <text x="580" y="180" text-anchor="middle" class="lbl-b">{ h_v^(masked) }</text>
+          <text x="580" y="198" text-anchor="middle" class="ti">embeddings without M̂'s contributions</text>
+
+          <line x1="480" y1="185" x2="440" y2="185" class="ar" marker-end="url(#p6-ar)"/>
+
+          <!-- Score head with masked embeddings -->
+          <rect x="240" y="160" width="200" height="50" class="box-new"/>
+          <text x="340" y="178" text-anchor="middle" class="lbl-b">score head</text>
+          <text x="340" y="196" text-anchor="middle" class="ti">use h_g, h_p directly OR rerun bottleneck</text>
+
+          <line x1="240" y1="185" x2="180" y2="185" class="ar" marker-end="url(#p6-ar)"/>
+
+          <rect x="20" y="160" width="160" height="50" class="box-plain"/>
+          <text x="100" y="180" text-anchor="middle" class="lbl-b">ŷ⁻</text>
+          <text x="100" y="198" text-anchor="middle" class="ti">prediction with M̂ masked</text>
+
+          <text x="20" y="250" class="cap">Note: only ~25% of positives in each batch get this CF treatment (cost mitigation per proposal §8).</text>
+          <text x="20" y="266" class="cap">Memory: a second copy of intermediate activations needs to live in RAM for backprop. Gradient checkpointing helps.</text>
+          <text x="20" y="282" class="cap">Gradient WILL flow from L_cf into θ via this second forward pass — but NOT through M̂ (detached at P5e).</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>M̂ (detached), G^(eᵢ)</dd>
+          <dt>output</dt><dd>ŷ⁻ scalar per CF-sampled pair</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P7: Forward C on env j ─── -->
+<section class="step new" id="p7">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P7</span>
+      <h3>Forward pass C — same query on env eⱼ</h3>
+      <span class="tag">env invariance prep</span>
+    </div>
+    <p class="step-summary">Repeat sub-steps P5a–P5d on environment $e_j$. Output: $\hat{y}^{(e_j)}$, $\alpha^{\text{path},(e_j)}$, $\alpha^{\text{prot},(e_j)}$. These will be compared against the eᵢ versions to compute $\mathcal{L}_{\text{inv}}$ and $\mathcal{L}_{\text{vrex}}$.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p7-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <rect x="20" y="40" width="200" height="60" class="box-disk"/>
+          <text x="120" y="62" text-anchor="middle" class="lbl-b" fill="#6E5C9E">G^(eⱼ).edge_index</text>
+          <text x="120" y="80" text-anchor="middle" class="ti">+ cached Π^(eⱼ)(g,p)</text>
+
+          <line x1="220" y1="70" x2="270" y2="70" class="ar" marker-end="url(#p7-ar)"/>
+
+          <rect x="270" y="20" width="220" height="100" class="box-new"/>
+          <text x="380" y="42" text-anchor="middle" class="lbl-b">repeat P5a → P5d</text>
+          <text x="380" y="60" text-anchor="middle" class="sm">with edges of eⱼ</text>
+          <text x="380" y="80" text-anchor="middle" class="sm">SAME f_θ, f_φ₁, f_φ₂, ψ params</text>
+          <text x="380" y="100" text-anchor="middle" class="ti">no second forward in this branch</text>
+
+          <line x1="490" y1="70" x2="540" y2="70" class="ar" marker-end="url(#p7-ar)"/>
+
+          <rect x="540" y="20" width="160" height="40" class="box-plain"/>
+          <text x="620" y="44" text-anchor="middle" class="ti">ŷ^(eⱼ)</text>
+
+          <rect x="540" y="65" width="160" height="40" class="box-plain"/>
+          <text x="620" y="89" text-anchor="middle" class="ti">α^path,(eⱼ)</text>
+
+          <rect x="540" y="110" width="160" height="40" class="box-plain"/>
+          <text x="620" y="134" text-anchor="middle" class="ti">α^prot,(eⱼ)</text>
+
+          <text x="20" y="190" class="lbl-b">Note · same params on different graph</text>
+          <text x="20" y="208" class="sm">f_θ, f_φ₁, f_φ₂, ψ₁, ψ₂ are SHARED — only the input graph differs.</text>
+          <text x="20" y="226" class="sm">If the model produces different α between eᵢ and eⱼ, that gap is what L_inv penalizes.</text>
+          <text x="20" y="246" class="sm">Optimizer sees one combined gradient at the end (steps P10–P11) — env i and env j contribute jointly.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>I/O</h4>
+        <dl>
+          <dt>input</dt><dd>G^(eⱼ), batch, cached Π^(eⱼ)</dd>
+          <dt>output</dt><dd>ŷ^(eⱼ), α^(eⱼ) at both levels</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P8: Compute losses ─── -->
+<section class="step new" id="p8">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P8</span>
+      <h3>Compute the six loss terms</h3>
+      <span class="tag">loss assembly</span>
+    </div>
+    <p class="step-summary">All inputs are now in memory. Compute each loss term in turn. Some are masked or sub-sampled per proposal §8 (CF on 25% of positives, etc.). All terms produce scalar tensors with grad attached.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p8-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+          </defs>
+
+          <!-- Inputs panel -->
+          <text x="20" y="32" class="lbl-b">In memory (from P5–P7):</text>
+          <rect x="20" y="42" width="680" height="60" class="box-plain"/>
+          <text x="40" y="62" class="sm">ŷ, ŷ⁻, ŷ^(eⱼ),  &nbsp; α^path,(eᵢ), α^prot,(eᵢ),  &nbsp; α^path,(eⱼ), α^prot,(eⱼ),  &nbsp; M*(g,p),  &nbsp; y</text>
+          <text x="40" y="80" class="sm">δ (CF margin),  &nbsp; γ (KL weight on protein attention)</text>
+
+          <!-- 6 loss boxes -->
+          <g>
+            <rect x="20" y="120" width="220" height="50" class="box-new"/>
+            <text x="35" y="138" class="sm" fill="#A8362E" font-weight="600">L_BCE</text>
+            <text x="35" y="153" class="ti">= mean over batch and (eᵢ, eⱼ)</text>
+            <text x="35" y="165" class="ti">  of −[y log ŷ + (1−y) log(1−ŷ)]</text>
+
+            <rect x="250" y="120" width="220" height="50" class="box-new"/>
+            <text x="265" y="138" class="sm" fill="#A8362E" font-weight="600">L_sparse</text>
+            <text x="265" y="153" class="ti">= H(α^path) + γ_s H(α^prot)</text>
+            <text x="265" y="165" class="ti">  entropy penalty</text>
+
+            <rect x="480" y="120" width="220" height="50" class="box-new"/>
+            <text x="495" y="138" class="sm" fill="#A8362E" font-weight="600">L_path  (masked when M*=∅)</text>
+            <text x="495" y="153" class="ti">= −Σ 𝟙[m ∈ M*] log α_m</text>
+            <text x="495" y="165" class="ti">  multi-label CE</text>
+
+            <rect x="20" y="180" width="220" height="50" class="box-new"/>
+            <text x="35" y="198" class="sm" fill="#A8362E" font-weight="600">L_cf  (on 25% of positives)</text>
+            <text x="35" y="213" class="ti">= max(0, ŷ − ŷ⁻ − δ)</text>
+            <text x="35" y="225" class="ti">  hinge margin</text>
+
+            <rect x="250" y="180" width="220" height="50" class="box-new"/>
+            <text x="265" y="198" class="sm" fill="#A8362E" font-weight="600">L_inv</text>
+            <text x="265" y="213" class="ti">= KL(α^path,(eᵢ) ‖ α^path,(eⱼ))</text>
+            <text x="265" y="225" class="ti">  + γ KL(α^prot,(eᵢ) ‖ α^prot,(eⱼ))</text>
+
+            <rect x="480" y="180" width="220" height="50" class="box-new"/>
+            <text x="495" y="198" class="sm" fill="#A8362E" font-weight="600">L_vrex</text>
+            <text x="495" y="213" class="ti">= Var_e( L_BCE^(e) )</text>
+            <text x="495" y="225" class="ti">  variance across env losses</text>
+          </g>
+
+          <!-- Notes per loss -->
+          <text x="20" y="280" class="lbl-b">Per-pair masking decisions:</text>
+          <text x="20" y="300" class="sm">L_path active only when M*(g,p) ≠ ∅ — controlled by has_supervision flag from P1.</text>
+          <text x="20" y="316" class="sm">L_cf active on a sampled 25% of positive pairs in batch — controlled by a sampling mask.</text>
+          <text x="20" y="332" class="sm">L_inv active only when both eᵢ and eⱼ produced valid α distributions.</text>
+
+          <text x="20" y="370" class="lbl-b">All terms are scalars in autograd · feed P9 next.</text>
+
+          <text x="20" y="420" class="cap">Each loss term has its own backward graph; PyTorch builds a DAG that includes every operation that contributed.</text>
+          <text x="20" y="438" class="cap">Total compute for the step is dominated by the two backbone forward passes (P5a + P6) plus the env-j forward (P7).</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Output</h4>
+        <p>Six scalar tensors, all with <code>requires_grad=True</code>, ready to combine.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P9: Combine ─── -->
+<section class="step new" id="p9">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P9</span>
+      <h3>Combine into total loss with current λ schedule</h3>
+      <span class="tag">scalar reduce</span>
+    </div>
+    <p class="step-summary">Weighted sum of the six terms using the current epoch's $\lambda$ values (annealed per P12).</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <text x="20" y="40" class="lbl-b">L = L_BCE + λ₁ L_sparse + λ₂ L_path + λ₃(t) L_cf + λ₄(t) L_inv + λ₅(t) L_vrex</text>
+
+          <rect x="20" y="60" width="680" height="100" class="box-new"/>
+          <text x="40" y="84" class="sm">λ₁  = 0.01     · sparsity weight        ← fixed throughout</text>
+          <text x="40" y="100" class="sm">λ₂  = 1.0      · pathway supervision    ← fixed (when M* exists)</text>
+          <text x="40" y="116" class="sm">λ₃(t) = 0 → 0.5  · CF dependence        ← anneals over epochs 0..N/2</text>
+          <text x="40" y="132" class="sm">λ₄(t) = 0 → 0.3  · attention invariance ← anneals over epochs 0..N/2</text>
+          <text x="40" y="148" class="sm">λ₅(t) = 0 → 0.1  · V-REx variance       ← anneals over epochs 0..N/2</text>
+
+          <text x="20" y="200" class="cap">Why anneal λ₃,λ₄,λ₅: the model first must learn a sensible α (via BCE + sparse + path),</text>
+          <text x="20" y="216" class="cap">before CF and invariance can meaningfully shape it. Starting them too early → degenerate attention.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Output</h4>
+        <p>One scalar L, ready for backward.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P10: Backprop and gradient routing ─── -->
+<section class="step new" id="p10">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P10</span>
+      <h3>Backprop &amp; gradient routing</h3>
+      <span class="tag">autograd</span>
+    </div>
+    <p class="step-summary">Single <code>L.backward()</code> call. PyTorch traces backward through every operation in the DAG. Different loss terms route gradient to different parameters; some routes are blocked by the detach in P5e.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p10-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#A8362E"/></marker>
+          </defs>
+
+          <!-- Total loss -->
+          <rect x="280" y="20" width="160" height="50" class="box-new"/>
+          <text x="360" y="50" text-anchor="middle" class="lbl-b">L (scalar)</text>
+
+          <!-- Routes -->
+          <text x="20" y="100" class="lbl-b">L_BCE  →</text>
+          <line x1="100" y1="95" x2="200" y2="95" class="ar-grad" marker-end="url(#p10-ar)"/>
+          <text x="220" y="100" class="sm">f_θ (backbone) &nbsp;·&nbsp; ψ₁, ψ₂ (edge scorers) &nbsp;·&nbsp; f_φ₁, f_φ₂ (attention nets)</text>
+
+          <text x="20" y="135" class="lbl-b">L_sparse  →</text>
+          <line x1="115" y1="130" x2="200" y2="130" class="ar-grad" marker-end="url(#p10-ar)"/>
+          <text x="220" y="135" class="sm">f_φ₁, f_φ₂  (shapes attention pre-sparsemax)</text>
+
+          <text x="20" y="170" class="lbl-b">L_path  →</text>
+          <line x1="100" y1="165" x2="200" y2="165" class="ar-grad" marker-end="url(#p10-ar)"/>
+          <text x="220" y="170" class="sm">f_φ₁, f_φ₂  (and through α to embeddings, hence f_θ)</text>
+
+          <text x="20" y="205" class="lbl-b">L_cf  →</text>
+          <line x1="80" y1="200" x2="200" y2="200" class="ar-grad" marker-end="url(#p10-ar)"/>
+          <text x="220" y="205" class="sm">f_θ via fwd-A path AND fwd-B path  ·  ψ₁, ψ₂ via fwd-A only</text>
+          <text x="220" y="220" class="ti" fill="#A8362E">does NOT flow through M̂ (detached) → no bilevel issue</text>
+
+          <text x="20" y="250" class="lbl-b">L_inv  →</text>
+          <line x1="90" y1="245" x2="200" y2="245" class="ar-grad" marker-end="url(#p10-ar)"/>
+          <text x="220" y="250" class="sm">f_φ₁, f_φ₂  (forces α^(eᵢ) ≈ α^(eⱼ))  ·  embedding gradients via f_θ</text>
+
+          <text x="20" y="285" class="lbl-b">L_vrex  →</text>
+          <line x1="100" y1="280" x2="200" y2="280" class="ar-grad" marker-end="url(#p10-ar)"/>
+          <text x="220" y="285" class="sm">f_θ, ψ₁, ψ₂  (penalizes loss spread across envs)</text>
+
+          <!-- Combined gradient receivers -->
+          <rect x="20" y="310" width="680" height="70" class="box-plain"/>
+          <text x="40" y="332" class="sm">.grad fields populated:  &nbsp; θ.grad,  &nbsp; φ₁.grad,  &nbsp; φ₂.grad,  &nbsp; ψ₁.grad,  &nbsp; ψ₂.grad,  &nbsp; ψ_direct.grad</text>
+          <text x="40" y="350" class="sm">Embedding tables for h_π also receive gradients (if they're learned, not pretrained-frozen).</text>
+          <text x="40" y="370" class="sm">All zero on M̂ (detached) — no gradient flowed through that branch.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <div class="codeblock">L.backward()
+# now every parameter has .grad set</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P11: Optimizer step ─── -->
+<section class="step new" id="p11">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P11</span>
+      <h3>Optimizer update</h3>
+      <span class="tag">parameter step</span>
+    </div>
+    <p class="step-summary">Standard Adam/AdamW step. All trainable parameters get one update per training step. Gradient checkpointing inside the backbone keeps memory bounded.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="40" width="680" height="80" class="box-new"/>
+          <text x="40" y="64" class="sm">optimizer.step()  · θ ← θ − η · m̂ / (√v̂ + ε)</text>
+          <text x="40" y="84" class="sm">optimizer.zero_grad()</text>
+          <text x="40" y="105" class="ti">parameters updated: f_θ, f_φ₁, f_φ₂, ψ₁, ψ₂, ψ_direct, learnable h_π if any.</text>
+
+          <text x="20" y="160" class="cap">After this step, the model has been nudged toward producing better predictions, sparser attention, more pathway-aligned attention, more counterfactually-faithful mediators, and more env-invariant explanations.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P12: Anneal lambdas ─── -->
+<section class="step new" id="p12">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P12</span>
+      <h3>Anneal λ₃, λ₄, λ₅</h3>
+      <span class="tag">scheduler</span>
+    </div>
+    <p class="step-summary">Update the schedule for the new loss weights. Linear ramp from 0 to target over the first half of training, in order: $\lambda_3$ first (CF), then $\lambda_4$ (attention invariance), then $\lambda_5$ (V-REx).</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axis -->
+          <line x1="60" y1="280" x2="660" y2="280" stroke="#1A1A1A" stroke-width="1.2"/>
+          <line x1="60" y1="40" x2="60" y2="280" stroke="#1A1A1A" stroke-width="1.2"/>
+
+          <text x="55" y="48" text-anchor="end" class="ti">λ</text>
+          <text x="55" y="285" text-anchor="end" class="ti">0</text>
+          <text x="55" y="80" text-anchor="end" class="ti">target</text>
+
+          <text x="60" y="300" class="ti">epoch 0</text>
+          <text x="660" y="300" text-anchor="end" class="ti">epoch N</text>
+          <text x="360" y="300" text-anchor="middle" class="ti">epoch N/2</text>
+
+          <!-- λ3 ramp (red): starts at 0 in epoch ~10 -->
+          <path d="M 60 280 L 110 280 L 360 100 L 660 100" fill="none" stroke="#A8362E" stroke-width="2"/>
+          <text x="200" y="195" class="sm" fill="#A8362E">λ₃ (CF) · ramps first</text>
+
+          <!-- λ4 ramp (orange): later -->
+          <path d="M 60 280 L 180 280 L 360 130 L 660 130" fill="none" stroke="#B07320" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="200" y="225" class="sm" fill="#B07320">λ₄ (attn KL)</text>
+
+          <!-- λ5 ramp (teal): even later -->
+          <path d="M 60 280 L 240 280 L 360 160 L 660 160" fill="none" stroke="#1F5E5B" stroke-width="2" stroke-dasharray="2 2"/>
+          <text x="200" y="255" class="sm" fill="#1F5E5B">λ₅ (V-REx)</text>
+
+          <text x="380" y="55" class="ti">all targets reached</text>
+          <line x1="360" y1="40" x2="360" y2="280" stroke="#1A1A1A" stroke-width="0.6" stroke-dasharray="2 2"/>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Why staggered</h4>
+        <p>The model first must build a working attention via BCE + L_path. CF sharpens it. Invariance stabilizes it. Doing all three at once tends to collapse attention into a uniform or zero distribution.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P13: Iterate ─── -->
+<section class="step new" id="p13">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P13</span>
+      <h3>Iterate over batches and epochs</h3>
+      <span class="tag">training loop</span>
+    </div>
+    <p class="step-summary">Run P3–P12 for every batch, log per-epoch validation MRR + identifiability metrics, save checkpoints. Per-step cost is ~3× vanilla BioPathNet because of forward A + forward B + forward C.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p13-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <text x="20" y="40" class="lbl-b">for epoch in 1..N:</text>
+          <text x="40" y="60" class="sm">  for batch in DataLoader:</text>
+          <text x="60" y="78" class="sm">    P3 → P4 → P5 → P6 → P7 → P8 → P9 → P10 → P11 → P12</text>
+          <text x="40" y="100" class="sm">  validate: MRR, Hits@10 on val split</text>
+          <text x="40" y="116" class="sm">  every K epochs: identifiability check (Jaccard across envs)</text>
+          <text x="40" y="132" class="sm">  save checkpoint to disk</text>
+
+          <line x1="360" y1="120" x2="500" y2="120" class="ar-disk" marker-end="url(#p13-d)"/>
+
+          <rect x="500" y="80" width="200" height="100" class="box-disk"/>
+          <text x="600" y="100" text-anchor="middle" class="lbl-b" fill="#6E5C9E">checkpoints (disk)</text>
+          <text x="510" y="120" class="sm">ckpt/epoch_010.pt</text>
+          <text x="510" y="134" class="sm">ckpt/epoch_020.pt</text>
+          <text x="510" y="148" class="sm">…</text>
+          <text x="510" y="162" class="ti">θ + φ₁ + φ₂ + ψ + opt state</text>
+
+          <text x="20" y="210" class="cap">Total training: ~50 epochs · ~3× vanilla BioPathNet step cost · ~12–24 GPU-days per training run.</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── P14: Inference ─── -->
+<section class="step new" id="p14">
+  <div class="container">
+    <div class="step-head">
+      <span class="step-num">P14</span>
+      <h3>Inference — single forward pass yields ŷ AND M̂</h3>
+      <span class="tag">deployment</span>
+    </div>
+    <p class="step-summary">No separate explanation phase. To explain any query: load the trained model, look up cached candidate sets, run forward A → out comes both the prediction <em>and</em> the mediator set, with $\alpha$ as the explanation.</p>
+    <div class="step-body">
+      <div class="diagram">
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="p14-ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#1A1A1A"/></marker>
+            <marker id="p14-d" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6E5C9E"/></marker>
+          </defs>
+
+          <rect x="20" y="40" width="160" height="50" class="box-disk"/>
+          <text x="100" y="58" text-anchor="middle" class="lbl-b" fill="#6E5C9E">trained model</text>
+          <text x="100" y="76" text-anchor="middle" class="ti">ckpt/final.pt</text>
+
+          <rect x="20" y="100" width="160" height="50" class="box-disk"/>
+          <text x="100" y="118" text-anchor="middle" class="lbl-b" fill="#6E5C9E">cache/pairs/</text>
+          <text x="100" y="136" text-anchor="middle" class="ti">Π, members, M_0</text>
+
+          <rect x="20" y="160" width="160" height="50" class="box-plain"/>
+          <text x="100" y="180" text-anchor="middle" class="lbl-b">query (g, p)</text>
+          <text x="100" y="198" text-anchor="middle" class="ti">novel or held-out</text>
+
+          <line x1="180" y1="65" x2="240" y2="125" class="ar-disk" marker-end="url(#p14-d)"/>
+          <line x1="180" y1="125" x2="240" y2="125" class="ar-disk" marker-end="url(#p14-d)"/>
+          <line x1="180" y1="185" x2="240" y2="125" class="ar" marker-end="url(#p14-ar)"/>
+
+          <rect x="240" y="80" width="240" height="100" class="box-new"/>
+          <text x="360" y="105" text-anchor="middle" class="lbl-b">forward pass A</text>
+          <text x="360" y="123" text-anchor="middle" class="sm">backbone + bottleneck + score</text>
+          <text x="360" y="140" text-anchor="middle" class="ti">eval mode · no_grad context</text>
+          <text x="360" y="158" text-anchor="middle" class="ti">single forward · no inner optimization</text>
+
+          <line x1="480" y1="100" x2="520" y2="100" class="ar" marker-end="url(#p14-ar)"/>
+          <rect x="520" y="80" width="180" height="40" class="box-plain"/>
+          <text x="610" y="104" text-anchor="middle" class="lbl-b">ŷ</text>
+
+          <line x1="480" y1="160" x2="520" y2="160" class="ar" marker-end="url(#p14-ar)"/>
+          <rect x="520" y="140" width="180" height="40" class="box-plain"/>
+          <text x="610" y="164" text-anchor="middle" class="lbl-b">M̂ (top-k mediators)</text>
+
+          <text x="20" y="240" class="cap">Time per explanation: a single forward pass · milliseconds on GPU.</text>
+          <text x="20" y="256" class="cap">Versus C8–C11: per-query inner optimization that takes seconds at minimum and runs independently per query.</text>
+        </svg>
+      </div>
+      <div class="info">
+        <h4>Crucially</h4>
+        <p>The explanation is a property of the trained model, not the result of a per-query search. Repeating a query gives the same M̂ (deterministic, modulo numerical noise).</p>
+        <div class="codeblock">model.eval()
+with torch.no_grad():
+    y_hat, M_hat, alpha = model(g, p)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    Source: <code>/home/hodgesf/Desktop/school/papers/proposal.md</code> · 12 steps current · 14 steps proposed · cache reads/writes shown explicitly.
+  </div>
+</footer>
+
+</body>
+</html>
